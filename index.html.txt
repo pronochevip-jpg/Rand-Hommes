@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rando Squad — Sorties & Bivouacs entre Potes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0b0f0d; color: #f3f4f6; }
+    .glass { background: rgba(20, 28, 24, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(52, 211, 153, 0.15); }
+    .card-hover { transition: transform 0.15s ease, border-color 0.15s ease; }
+    .card-hover:hover { border-color: rgba(52, 211, 153, 0.4); }
+  </style>
+</head>
+<body class="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/40 via-[#0b0f0d] to-[#0b0f0d]">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-30 glass border-b border-emerald-500/15">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 text-lg">
+          ⛰️
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-none">Rando Squad</h1>
+          <p class="text-[11px] text-emerald-400/80 font-medium mt-0.5">Organisation des sorties</p>
+        </div>
+      </div>
+
+      <div id="user-header" class="hidden flex items-center gap-3">
+        <span id="user-badge" class="text-xs sm:text-sm font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full"></span>
+        <button onclick="logout()" class="text-xs text-gray-400 hover:text-white transition px-2.5 py-1.5 rounded-lg hover:bg-white/5">
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ÉCRAN DE CONNEXION / INSCRIPTION -->
+    <section id="auth-section" class="max-w-md mx-auto mt-6 sm:mt-12">
+      <div class="glass rounded-2xl p-6 sm:p-8 shadow-2xl">
+        <div class="text-center mb-6">
+          <span class="inline-block text-3xl mb-2">🥾</span>
+          <h2 class="text-2xl font-bold text-white">Rejoins le groupe</h2>
+          <p class="text-sm text-gray-400 mt-1">Connecte-toi ou crée ton accès en 10 secondes pour indiquer ta présence.</p>
+        </div>
+
+        <div class="flex rounded-xl bg-black/40 p-1 mb-5 border border-white/5">
+          <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-emerald-500 text-black transition">Connexion</button>
+          <button id="tab-signup" onclick="switchAuthTab('signup')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-gray-400 hover:text-white transition">Créer un compte</button>
+        </div>
+
+        <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
+          <div id="pseudo-field" class="hidden">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Ton prénom / pseudo</label>
+            <input type="text" id="auth-name" placeholder="Ex: Davy, Alex, Lucas..." class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Email</label>
+            <input type="email" id="auth-email" required placeholder="toi@exemple.fr" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Mot de passe</label>
+            <input type="password" id="auth-password" required minlength="6" placeholder="6 caractères minimum" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+          </div>
+
+          <p id="auth-error" class="text-xs text-rose-400 hidden bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg"></p>
+
+          <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition shadow-lg shadow-emerald-500/20">
+            Se connecter
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- APPLICATION PRINCIPALE (UNE FOIS CONNECTÉ) -->
+    <section id="app-section" class="hidden space-y-6">
+
+      <!-- BARRE DE SÉLECTION / CRÉATION DE RANDO -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+          <select id="hike-selector" onchange="selectHike(this.value)" class="w-full sm:w-auto px-4 py-2.5 rounded-xl glass text-white font-semibold text-sm focus:outline-none focus:border-emerald-400 cursor-pointer">
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openHikeModal('edit')" id="edit-hike-btn" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-200 transition">
+            ✏️ Modifier
+          </button>
+          <button onclick="openHikeModal('create')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition shadow-md shadow-emerald-500/20">
+            + Nouvelle rando
+          </button>
+        </div>
+      </div>
+
+      <!-- FICHE DE LA RANDONNÉE -->
+      <div id="hike-card" class="glass rounded-2xl p-5 sm:p-7 shadow-xl relative overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div>
+            <span id="hike-date" class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full mb-3">
+              📅 Chargement...
+            </span>
+            <h2 id="hike-title" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">...</h2>
+            <p id="hike-location" class="text-sm text-gray-400 mt-1 flex items-center gap-1.5">📍 ...</p>
+          </div>
+
+          <div class="flex gap-2.5 shrink-0">
+            <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[80px]">
+              <p class="text-[11px] text-gray-400 uppercase font-semibold">Distance</p>
+              <p id="hike-distance" class="text-sm sm:text-base font-bold text-white mt-0.5">-</p>
+            </div>
+            <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[80px]">
+              <p class="text-[11px] text-gray-400 uppercase font-semibold">Dénivelé</p>
+              <p id="hike-elevation" class="text-sm sm:text-base font-bold text-amber-400 mt-0.5">-</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-5 border-t border-white/10 grid sm:grid-cols-2 gap-4 text-sm">
+          <div class="bg-black/30 rounded-xl p-3.5 border border-white/5">
+            <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">🚗 Point de rendez-vous</p>
+            <p id="hike-meeting" class="text-gray-200 leading-relaxed">-</p>
+          </div>
+          <div class="bg-black/30 rounded-xl p-3.5 border border-white/5">
+            <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">📝 Infos & Matériel</p>
+            <p id="hike-desc" class="text-gray-300 leading-relaxed">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TA RÉPONSE (PRÉSENCE + CE QUE TU RAMÈNES) -->
+      <div class="glass rounded-2xl p-5 sm:p-6 border-emerald-500/30">
+        <h3 class="text-base sm:text-lg font-bold text-white mb-4 flex items-center gap-2">
+          <span>🙋‍♂️</span> Ta participation
+        </h3>
+
+        <div class="grid grid-cols-3 gap-2.5 mb-5">
+          <button type="button" onclick="setMyStatus('yes')" id="btn-status-yes" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-emerald-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+            <span>✅</span> <span>Je viens !</span>
+          </button>
+          <button type="button" onclick="setMyStatus('maybe')" id="btn-status-maybe" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-amber-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+            <span>🤔</span> <span>Peut-être</span>
+          </button>
+          <button type="button" onclick="setMyStatus('no')" id="btn-status-no" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-rose-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+            <span>❌</span> <span>Pas dispo</span>
+          </button>
+        </div>
+
+        <form onsubmit="saveMyResponse(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+              🎒 Qu'est-ce que tu ramènes pour le groupe ?
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input type="text" id="my-items" placeholder="Ex: 2L d'eau, saucisson, enceinte JBL, trousse de secours..." class="flex-1 px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:outline-none focus:border-emerald-400" />
+              <button type="submit" id="save-response-btn" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition shrink-0">
+                Enregistrer
+              </button>
+            </div>
+          </div>
+          <p id="save-feedback" class="text-xs text-emerald-400 hidden">✅ Ta réponse a bien été mise à jour !</p>
+        </form>
+      </div>
+
+      <!-- LISTE DES POTES & DU MATOS -->
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- PRÉSENTS / PEUT-ÊTRE -->
+        <div class="glass rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-white">👥 L'équipe (<span id="count-yes">0</span> chauds)</h3>
+            <span id="count-maybe" class="text-xs text-amber-400 font-semibold"></span>
+          </div>
+          <div id="participants-list" class="space-y-2.5">
+            <p class="text-sm text-gray-500 italic">Personne n'a encore répondu.</p>
+          </div>
+        </div>
+
+        <!-- RÉCAP DE CE QUI EST RAMENÉ + ABSENTS -->
+        <div class="space-y-6">
+          <div class="glass rounded-2xl p-5 sm:p-6">
+            <h3 class="text-base font-bold text-white mb-4">🎒 Sac à dos commun (qui prend quoi)</h3>
+            <div id="items-list" class="space-y-2">
+              <p class="text-sm text-gray-500 italic">Rien d'annoncé pour l'instant.</p>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-5">
+            <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">❌ Absents (<span id="count-no">0</span>)</h3>
+            <div id="absents-list" class="flex flex-wrap gap-2">
+              <span class="text-xs text-gray-500 italic">Aucun absent déclaré.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- MODALE CRÉATION / ÉDITION DE RANDO -->
+  <div id="hike-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-lg w-full p-6 border border-emerald-500/30 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="text-lg font-bold text-white">Nouvelle randonnée</h3>
+        <button onclick="closeHikeModal()" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="saveHike(event)" class="space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs text-gray-400 font-semibold mb-1">Nom de la rando *</label>
+          <input type="text" id="form-title" required placeholder="Ex: Boucle des Cascades du Hérisson" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 font-semibold mb-1">Date & heure *</label>
+            <input type="text" id="form-date" required placeholder="Ex: Dimanche 14 • 08h30" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 font-semibold mb-1">Secteur / Massif *</label>
+            <input type="text" id="form-location" required placeholder="Ex: Jura / Vosges" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 font-semibold mb-1">Distance</label>
+            <input type="text" id="form-distance" placeholder="Ex: 15 km" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 font-semibold mb-1">Dénivelé</label>
+            <input type="text" id="form-elevation" placeholder="Ex: +600 m" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 font-semibold mb-1">Point de rendez-vous</label>
+          <input type="text" id="form-meeting" placeholder="Ex: Parking covoiturage à 8h00" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 font-semibold mb-1">Description / Conseils</label>
+          <textarea id="form-desc" rows="3" placeholder="Niveau, pause pique-nique, équipement..." class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeHikeModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-semibold">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://vzbhpdizlebmeddvfvbu.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_FGtobhyOMQqUmCctJVDgwg_9i7YZtbZ";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let authMode = 'login';
+    let hikes = [];
+    let currentHikeId = null;
+    let selectedStatus = 'yes';
+    let modalMode = 'create';
+
+    // Initialisation session
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        currentUser = session.user;
+        showApp();
+      }
+
+      sb.auth.onAuthStateChange((_event, session) => {
+        currentUser = session ? session.user : null;
+        if (currentUser) showApp();
+        else showAuth();
+      });
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('pseudo-field').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-name').required = isSignup;
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
+      document.getElementById('tab-login').className = !isSignup
+        ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-emerald-500 text-black transition'
+        : 'flex-1 py-2 text-sm font-semibold rounded-lg text-gray-400 hover:text-white transition';
+      document.getElementById('tab-signup').className = isSignup
+        ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-emerald-500 text-black transition'
+        : 'flex-1 py-2 text-sm font-semibold rounded-lg text-gray-400 hover:text-white transition';
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+
+      let res;
+      if (authMode === 'signup') {
+        res = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { display_name: name || email.split('@')[0] } }
+        });
+      } else {
+        res = await sb.auth.signInWithPassword({ email, password });
+      }
+
+      if (res.error) {
+        errEl.textContent = res.error.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+    }
+
+    function getUserName(user) {
+      return user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Randonneur';
+    }
+
+    function showAuth() {
+      document.getElementById('auth-section').classList.remove('hidden');
+      document.getElementById('app-section').classList.add('hidden');
+      document.getElementById('user-header').classList.add('hidden');
+    }
+
+    async function showApp() {
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('app-section').classList.remove('hidden');
+      document.getElementById('user-header').classList.remove('hidden');
+      document.getElementById('user-badge').textContent = '🥾 ' + getUserName(currentUser);
+      await loadHikes();
+    }
+
+    async function loadHikes() {
+      const { data, error } = await sb.from('hikes').select('*').order('id', { ascending: false });
+      if (error) return console.error(error);
+      hikes = data || [];
+
+      const selector = document.getElementById('hike-selector');
+      selector.innerHTML = '';
+
+      if (hikes.length === 0) {
+        selector.innerHTML = '<option value="">Aucune rando — Crée la première !</option>';
+        return;
+      }
+
+      hikes.forEach(h => {
+        const opt = document.createElement('option');
+        opt.value = h.id;
+        opt.textContent = `${h.title} (${h.date_text})`;
+        selector.appendChild(opt);
+      });
+
+      if (!currentHikeId || !hikes.some(h => h.id == currentHikeId)) {
+        currentHikeId = hikes[0].id;
+      }
+      selector.value = currentHikeId;
+      renderCurrentHike();
+    }
+
+    function selectHike(id) {
+      currentHikeId = Number(id);
+      renderCurrentHike();
+    }
+
+    async function renderCurrentHike() {
+      const hike = hikes.find(h => h.id == currentHikeId);
+      if (!hike) return;
+
+      document.getElementById('hike-date').textContent = '📅 ' + hike.date_text;
+      document.getElementById('hike-title').textContent = hike.title;
+      document.getElementById('hike-location').textContent = '📍 ' + hike.location;
+      document.getElementById('hike-distance').textContent = hike.distance || '-';
+      document.getElementById('hike-elevation').textContent = hike.elevation || '-';
+      document.getElementById('hike-meeting').textContent = hike.meeting_point || 'À définir ensemble';
+      document.getElementById('hike-desc').textContent = hike.description || 'Pas de description supplémentaire.';
+
+      await loadResponses();
+    }
+
+    function setMyStatus(status) {
+      selectedStatus = status;
+      const styles = {
+        yes: 'border-emerald-400 bg-emerald-500/20 text-emerald-300',
+        maybe: 'border-amber-400 bg-amber-500/20 text-amber-300',
+        no: 'border-rose-400 bg-rose-500/20 text-rose-300'
+      };
+      ['yes', 'maybe', 'no'].forEach(s => {
+        const btn = document.getElementById('btn-status-' + s);
+        btn.className = `status-btn py-3 px-2 rounded-xl border text-sm font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 ${
+          s === status ? styles[s] : 'border-white/10 bg-black/40 text-gray-400 hover:border-white/30'
+        }`;
+      });
+    }
+
+    async function loadResponses() {
+      if (!currentHikeId) return;
+      const { data, error } = await sb.from('responses').select('*').eq('hike_id', currentHikeId);
+      if (error) return console.error(error);
+
+      const responses = data || [];
+      const mine = responses.find(r => r.user_id === currentUser.id);
+      if (mine) {
+        setMyStatus(mine.status);
+        document.getElementById('my-items').value = mine.items || '';
+      } else {
+        setMyStatus('yes');
+        document.getElementById('my-items').value = '';
+      }
+
+      const yesList = responses.filter(r => r.status === 'yes');
+      const maybeList = responses.filter(r => r.status === 'maybe');
+      const noList = responses.filter(r => r.status === 'no');
+
+      document.getElementById('count-yes').textContent = yesList.length;
+      document.getElementById('count-maybe').textContent = maybeList.length > 0 ? `+ ${maybeList.length} peut-être` : '';
+      document.getElementById('count-no').textContent = noList.length;
+
+      // Liste participants (Oui + Peut-être)
+      const partContainer = document.getElementById('participants-list');
+      const activeList = [...yesList, ...maybeList];
+      if (activeList.length === 0) {
+        partContainer.innerHTML = '<p class="text-sm text-gray-500 italic">Personne n\'a encore répondu.</p>';
+      } else {
+        partContainer.innerHTML = activeList.map(r => `
+          <div class="flex items-center justify-between bg-black/35 border border-white/5 rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2.5">
+              <span>${r.status === 'yes' ? '✅' : '🤔'}</span>
+              <span class="font-semibold text-sm text-white">${escapeHtml(r.user_name)}</span>
+            </div>
+            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${
+              r.status === 'yes' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'
+            }">
+              ${r.status === 'yes' ? 'Présent' : 'Peut-être'}
+            </span>
+          </div>
+        `).join('');
+      }
+
+      // Sac à dos commun
+      const itemsContainer = document.getElementById('items-list');
+      const withItems = responses.filter(r => r.status !== 'no' && r.items && r.items.trim() !== '');
+      if (withItems.length === 0) {
+        itemsContainer.innerHTML = '<p class="text-sm text-gray-500 italic">Rien d\'annoncé pour l\'instant.</p>';
+      } else {
+        itemsContainer.innerHTML = withItems.map(r => `
+          <div class="bg-black/35 border border-white/5 rounded-xl px-3.5 py-2.5 text-sm">
+            <span class="font-bold text-emerald-400">${escapeHtml(r.user_name)} :</span>
+            <span class="text-gray-200">${escapeHtml(r.items)}</span>
+          </div>
+        `).join('');
+      }
+
+      // Absents
+      const absContainer = document.getElementById('absents-list');
+      if (noList.length === 0) {
+        absContainer.innerHTML = '<span class="text-xs text-gray-500 italic">Aucun absent déclaré.</span>';
+      } else {
+        absContainer.innerHTML = noList.map(r => `
+          <span class="text-xs bg-rose-500/10 border border-rose-500/20 text-rose-300 px-3 py-1 rounded-full">
+            ${escapeHtml(r.user_name)}
+          </span>
+        `).join('');
+      }
+    }
+
+    async function saveMyResponse(e) {
+      e.preventDefault();
+      if (!currentHikeId || !currentUser) return;
+
+      const items = document.getElementById('my-items').value.trim();
+      const payload = {
+        hike_id: currentHikeId,
+        user_id: currentUser.id,
+        user_name: getUserName(currentUser),
+        status: selectedStatus,
+        items: items,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await sb.from('responses').upsert(payload, { onConflict: 'hike_id,user_id' });
+      if (error) {
+        alert("Erreur lors de l'enregistrement : " + error.message);
+        return;
+      }
+
+      const fb = document.getElementById('save-feedback');
+      fb.classList.remove('hidden');
+      setTimeout(() => fb.classList.add('hidden'), 3000);
+      await loadResponses();
+    }
+
+    function openHikeModal(mode) {
+      modalMode = mode;
+      const modal = document.getElementById('hike-modal');
+      modal.classList.remove('hidden');
+
+      if (mode === 'edit' && currentHikeId) {
+        const h = hikes.find(item => item.id == currentHikeId);
+        document.getElementById('modal-title').textContent = 'Modifier la randonnée';
+        document.getElementById('form-title').value = h.title || '';
+        document.getElementById('form-date').value = h.date_text || '';
+        document.getElementById('form-location').value = h.location || '';
+        document.getElementById('form-distance').value = h.distance || '';
+        document.getElementById('form-elevation').value = h.elevation || '';
+        document.getElementById('form-meeting').value = h.meeting_point || '';
+        document.getElementById('form-desc').value = h.description || '';
+      } else {
+        document.getElementById('modal-title').textContent = 'Nouvelle randonnée';
+        ['form-title', 'form-date', 'form-location', 'form-distance', 'form-elevation', 'form-meeting', 'form-desc']
+          .forEach(id => document.getElementById(id).value = '');
+      }
+    }
+
+    function closeHikeModal() {
+      document.getElementById('hike-modal').classList.add('hidden');
+    }
+
+    async function saveHike(e) {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('form-title').value.trim(),
+        date_text: document.getElementById('form-date').value.trim(),
+        location: document.getElementById('form-location').value.trim(),
+        distance: document.getElementById('form-distance').value.trim(),
+        elevation: document.getElementById('form-elevation').value.trim(),
+        meeting_point: document.getElementById('form-meeting').value.trim(),
+        description: document.getElementById('form-desc').value.trim()
+      };
+
+      let res;
+      if (modalMode === 'edit' && currentHikeId) {
+        res = await sb.from('hikes').update(payload).eq('id', currentHikeId).select();
+      } else {
+        res = await sb.from('hikes').insert(payload).select();
+      }
+
+      if (res.error) {
+        alert('Erreur : ' + res.error.message);
+        return;
+      }
+
+      if (res.data && res.data[0]) {
+        currentHikeId = res.data[0].id;
+      }
+      closeHikeModal();
+      await loadHikes();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    init();
+  </script>
+</body>
+</html>
