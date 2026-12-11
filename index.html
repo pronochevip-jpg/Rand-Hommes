@@ -1903,19 +1903,41 @@
       let remoteRows = [];
       let fetchError = null;
 
-      if (isNumericId) {
-        const resById = await sb.from('responses').select('*').eq('hike_id', numericHikeId);
-        if (resById.error) fetchError = resById.error;
-        else remoteRows = Array.isArray(resById.data) ? resById.data : [];
+      const resAll = await sb.from('responses').select('id, hike_id, user_id, user_name, status, items');
+      if (resAll.error) {
+        fetchError = resAll.error;
       } else {
-        const resAll = await sb.from('responses').select('*');
-        if (resAll.error) {
-          fetchError = resAll.error;
-        } else {
-          remoteRows = (Array.isArray(resAll.data) ? resAll.data : []).filter(
-            r => String(r.items || '') === `hike_key:${hikeKey}` || String(r.hike_id) === hikeKey
-          );
-        }
+        const allRows = Array.isArray(resAll.data) ? resAll.data : [];
+        remoteRows = allRows.filter(r => {
+          const rowItems = String(r.items || '');
+          if (isNumericId) {
+            return Number(r.hike_id) === numericHikeId || rowItems === `hike_key:${hikeKey}`;
+          }
+          return rowItems === `hike_key:${hikeKey}` || (Number(r.hike_id) === 0 && rowItems === `hike_key:${hikeKey}`);
+        });
+      }
+
+      if (fetchError) {
+        const mine = localResp.find(r => (r.user_name || '').toLowerCase() === myMemberName);
+        setMyStatus(mine ? mine.status : 'yes');
+        renderStatusColumns(localResp);
+        if (statusHint) statusHint.textContent = `⚠️ Lecture Supabase bloquée : ${fetchError.message} (mode local)`;
+        return;
+      }
+
+      const byMember = new Map();
+      remoteRows.forEach(r => {
+        const key = (r.user_name || '').trim().toLowerCase();
+        if (!key) return;
+        byMember.set(key, r);
+      });
+
+      const responses = Array.from(byMember.values());
+      const mine = responses.find(r => (r.user_name || '').toLowerCase() === myMemberName);
+      setMyStatus(mine ? mine.status : 'yes');
+      renderStatusColumns(responses);
+      if (statusHint) statusHint.textContent = `✅ Base partagée Supabase (${responses.length} réponse(s))`;
+    }
       }
 
       if (fetchError) {
@@ -2033,17 +2055,16 @@
       const hikeKey = String(currentHikeId);
       const numericHikeId = Number(currentHikeId);
       const isNumericId = Number.isFinite(numericHikeId) && hikeKey.trim() !== '' && !hikeKey.startsWith('local-');
-      const nowIso = new Date().toISOString();
-      const markerItems = isNumericId ? '' : `hike_key:${hikeKey}`;
+      const markerItems = `hike_key:${hikeKey}`;
       const dbHikeId = isNumericId ? numericHikeId : 0;
+      const safeUserId = `member-${memberName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}`;
 
       const payload = {
         hike_id: isNumericId ? numericHikeId : hikeKey,
-        user_id: currentUser.id || ('member-' + memberName.toLowerCase().replace(/\s+/g, '-')),
+        user_id: safeUserId,
         user_name: memberName,
         status: selectedStatus,
-        items: markerItems,
-        updated_at: nowIso
+        items: markerItems
       };
 
       saveLocalResponse(currentHikeId, payload);
@@ -2053,42 +2074,54 @@
 
       const { data: existingRows, error: selectErr } = await sb
         .from('responses')
-        .select('id, hike_id, items')
+        .select('id, hike_id, user_name, items')
         .ilike('user_name', memberName);
 
       if (selectErr) {
         writeError = selectErr;
       } else {
-        const matchingRow = (existingRows || []).find(row =>
-          isNumericId
-            ? Number(row.hike_id) === numericHikeId
-            : (String(row.items || '') === `hike_key:${hikeKey}` || String(row.hike_id) === hikeKey)
-        );
+        const matchingRows = (existingRows || []).filter(row => {
+          const rowItems = String(row.items || '');
+          if (isNumericId) {
+            return Number(row.hike_id) === numericHikeId || rowItems === `hike_key:${hikeKey}`;
+          }
+          return rowItems === `hike_key:${hikeKey}`;
+        });
 
-        if (matchingRow) {
-          const { error } = await sb
+        if (matchingRows.length > 0) {
+          const primaryRow = matchingRows[0];
+          const { error: updErr } = await sb
             .from('responses')
             .update({
-              status: selectedStatus,
+              hike_id: dbHikeId,
+              user_id: safeUserId,
               user_name: memberName,
+              status: selectedStatus,
               items: markerItems
             })
-            .eq('id', matchingRow.id);
-          writeError = error;
+            .eq('id', primaryRow.id);
+          writeError = updErr;
+
+          if (!updErr && matchingRows.length > 1) {
+            const extraIds = matchingRows.slice(1).map(r => r.id).filter(Boolean);
+            if (extraIds.length > 0) {
+              await sb.from('responses').delete().in('id', extraIds);
+            }
+          }
         } else {
-          const { error } = await sb.from('responses').insert({
+          const { error: insErr } = await sb.from('responses').insert({
             hike_id: dbHikeId,
-            user_id: payload.user_id,
+            user_id: safeUserId,
             user_name: memberName,
             status: selectedStatus,
             items: markerItems
           });
-          writeError = error;
+          writeError = insErr;
         }
       }
 
       if (writeError) {
-        if (statusHint) statusHint.textContent = `Erreur Supabase : ${writeError.message} (gardé en local)`;
+        if (statusHint) statusHint.textContent = `❌ Erreur Supabase : ${writeError.message}`;
       } else {
         supabaseTablesReady = true;
       }
