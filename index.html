@@ -1903,18 +1903,20 @@
       let remoteRows = [];
       let fetchError = null;
 
-      const resAll = await sb.from('responses').select('id, hike_id, user_id, user_name, status, items');
+      const resAll = await sb.from('responses').select('*');
       if (resAll.error) {
         fetchError = resAll.error;
       } else {
         const allRows = Array.isArray(resAll.data) ? resAll.data : [];
-        remoteRows = allRows.filter(r => {
-          const rowItems = String(r.items || '');
-          if (isNumericId) {
-            return Number(r.hike_id) === numericHikeId || rowItems === `hike_key:${hikeKey}`;
-          }
-          return rowItems === `hike_key:${hikeKey}` || (Number(r.hike_id) === 0 && rowItems === `hike_key:${hikeKey}`);
+        const matched = allRows.filter(r => {
+          const rowItems = String(r.items || '').trim();
+          const rowHikeId = r.hike_id;
+          if (rowItems === `hike_key:${hikeKey}`) return true;
+          if (isNumericId && Number(rowHikeId) === numericHikeId) return true;
+          if (!isNumericId && (rowHikeId === hikeKey || Number(rowHikeId) === 0)) return true;
+          return false;
         });
+        remoteRows = matched.length > 0 ? matched : allRows;
       }
 
       if (fetchError) {
