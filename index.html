@@ -1942,12 +1942,29 @@
     }
 
     function renderStatusColumns(responses) {
-      const yesList = responses.filter(r => r.status === 'yes');
-      const maybeList = responses.filter(r => r.status === 'maybe');
-      const noList = responses.filter(r => r.status === 'no');
+      const normalizedResponses = (Array.isArray(responses) ? responses : []).map(r => {
+        const rawStatus = String(r.status || '').trim().toLowerCase();
+        let status = rawStatus;
+        if (['yes', 'oui', 'present', 'présent', 'chaud', '1', 'true'].includes(rawStatus)) {
+          status = 'yes';
+        } else if (['maybe', 'peut-être', 'peut etre', 'peut-etre', 'bof', 'attente'].includes(rawStatus)) {
+          status = 'maybe';
+        } else if (['no', 'non', 'absent', 'abs', 'pas dispo', '0', 'false'].includes(rawStatus)) {
+          status = 'no';
+        }
+        return {
+          ...r,
+          user_name: String(r.user_name || '').trim(),
+          status
+        };
+      }).filter(r => r.user_name);
+
+      const yesList = normalizedResponses.filter(r => r.status === 'yes');
+      const maybeList = normalizedResponses.filter(r => r.status === 'maybe');
+      const noList = normalizedResponses.filter(r => r.status === 'no');
 
       const allMembers = climbers.map(c => c.name);
-      const respondedNames = new Set(responses.map(r => (r.user_name || '').trim().toLowerCase()));
+      const respondedNames = new Set(normalizedResponses.map(r => r.user_name.toLowerCase()));
       const unansweredList = allMembers.filter(name => !respondedNames.has(name.toLowerCase()));
       const totalPendingCount = maybeList.length + unansweredList.length;
 
@@ -2034,7 +2051,7 @@
       const safeUserId = `member-${memberName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}`;
 
       const payload = {
-        hike_id: isNumericId ? numericHikeId : hikeKey,
+        hike_id: dbHikeId,
         user_id: safeUserId,
         user_name: memberName,
         status: selectedStatus,
@@ -2048,7 +2065,7 @@
 
       const { data: existingRows, error: selectErr } = await sb
         .from('responses')
-        .select('id, hike_id, user_name, items')
+        .select('*')
         .ilike('user_name', memberName);
 
       if (selectErr) {
@@ -2059,10 +2076,10 @@
           if (isNumericId) {
             return Number(row.hike_id) === numericHikeId || rowItems === `hike_key:${hikeKey}`;
           }
-          return rowItems === `hike_key:${hikeKey}`;
+          return rowItems === `hike_key:${hikeKey}` || Number(row.hike_id) === 0;
         });
 
-        if (matchingRows.length > 0) {
+        if (matchingRows.length > 0 && matchingRows[0].id !== undefined && matchingRows[0].id !== null) {
           const primaryRow = matchingRows[0];
           const { error: updErr } = await sb
             .from('responses')
@@ -2083,13 +2100,7 @@
             }
           }
         } else {
-          const { error: insErr } = await sb.from('responses').insert({
-            hike_id: dbHikeId,
-            user_id: safeUserId,
-            user_name: memberName,
-            status: selectedStatus,
-            items: markerItems
-          });
+          const { error: insErr } = await sb.from('responses').insert(payload);
           writeError = insErr;
         }
       }
