@@ -304,15 +304,20 @@
                   <p id="hike-location" class="text-sm text-gray-400 mt-1">📍 ...</p>
                 </div>
 
-                <div class="flex gap-2.5 shrink-0">
-                  <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[85px]">
-                    <p class="text-[11px] text-gray-400 uppercase font-semibold">Distance</p>
-                    <p id="hike-distance" class="text-sm sm:text-base font-bold text-white mt-0.5">-</p>
+                <div class="flex flex-col items-end gap-2 shrink-0">
+                  <div class="flex gap-2.5">
+                    <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[85px]">
+                      <p class="text-[11px] text-gray-400 uppercase font-semibold">Distance</p>
+                      <p id="hike-distance" class="text-sm sm:text-base font-bold text-white mt-0.5">-</p>
+                    </div>
+                    <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[85px]">
+                      <p class="text-[11px] text-gray-400 uppercase font-semibold">Dénivelé</p>
+                      <p id="hike-elevation" class="text-sm sm:text-base font-bold text-amber-400 mt-0.5">-</p>
+                    </div>
                   </div>
-                  <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[85px]">
-                    <p class="text-[11px] text-gray-400 uppercase font-semibold">Dénivelé</p>
-                    <p id="hike-elevation" class="text-sm sm:text-base font-bold text-amber-400 mt-0.5">-</p>
-                  </div>
+                  <button type="button" id="btn-delete-hike" onclick="deleteCurrentHike()" class="hidden text-xs font-bold text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 transition">
+                    🗑️ Supprimer cette rando
+                  </button>
                 </div>
               </div>
 
@@ -1055,6 +1060,7 @@
     const LOCAL_RESPONSES_KEY = 'randhommes_local_responses_v1';
     const LOCAL_ACCOUNTS_KEY = 'randhommes_local_accounts_v1';
     const LOCAL_SESSION_KEY = 'randhommes_local_session_v1';
+    let remoteAccountsCache = [];
 
     function usernameToInternalEmail(username) {
       const slug = String(username || '')
@@ -1099,6 +1105,18 @@
         if (userObj) localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(userObj));
         else localStorage.removeItem(LOCAL_SESSION_KEY);
       } catch (_e) {}
+    }
+
+    async function fetchAllAccounts() {
+      try {
+        const { data, error } = await sb.from('member_accounts').select('*');
+        if (!error && Array.isArray(data)) {
+          remoteAccountsCache = data;
+          saveLocalAccounts(data);
+          return data;
+        }
+      } catch (_e) {}
+      return getLocalAccounts();
     }
 
     function getLocalHikes() {
@@ -1157,6 +1175,8 @@
     }
 
     async function init() {
+      await fetchAllAccounts();
+
       const { data: { session } } = await sb.auth.getSession();
       if (session) {
         currentUser = session.user;
@@ -1166,8 +1186,16 @@
 
       const localSess = getLocalSession();
       if (localSess) {
-        currentUser = localSess;
-        showApp();
+        const allAcc = await fetchAllAccounts();
+        const stillExists = allAcc.some(
+          a => (a.member_name || '').toLowerCase() === getMemberName(localSess).toLowerCase()
+        );
+        if (stillExists || allAcc.length === 0) {
+          currentUser = localSess;
+          showApp();
+        } else {
+          saveLocalSession(null);
+        }
       }
 
       sb.auth.onAuthStateChange((_event, session) => {
@@ -1181,7 +1209,7 @@
       });
     }
 
-    function switchAuthTab(mode) {
+    async function switchAuthTab(mode) {
       authMode = mode;
       const isSignup = mode === 'signup';
       document.getElementById('member-select-field').classList.toggle('hidden', !isSignup);
@@ -1194,13 +1222,16 @@
         ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-emerald-500 text-black transition'
         : 'flex-1 py-2 text-sm font-semibold rounded-lg text-gray-400 hover:text-white transition';
       document.getElementById('auth-error').classList.add('hidden');
-      if (isSignup) refreshAvailableMembersSelect();
+      if (isSignup) {
+        await fetchAllAccounts();
+        refreshAvailableMembersSelect();
+      }
     }
 
     function refreshAvailableMembersSelect() {
       const selectEl = document.getElementById('auth-member');
       if (!selectEl) return;
-      const accounts = getLocalAccounts();
+      const accounts = remoteAccountsCache.length > 0 ? remoteAccountsCache : getLocalAccounts();
       const takenMembers = new Set(accounts.map(a => (a.member_name || '').toLowerCase()));
       const currentVal = selectEl.value;
 
@@ -1239,10 +1270,9 @@
 
       const internalEmail = usernameToInternalEmail(username);
       const sbPassword = normalizePasswordForSupabase(password);
+      const accounts = await fetchAllAccounts();
 
       if (authMode === 'signup') {
-        const accounts = getLocalAccounts();
-
         const memberAlreadyTaken = accounts.some(
           a => (a.member_name || '').toLowerCase() === selectedMember.toLowerCase()
         );
@@ -1262,75 +1292,48 @@
           return;
         }
 
-        let sbUser = null;
-        try {
-          const res = await sb.auth.signUp({
-            email: internalEmail,
-            password: sbPassword,
-            options: {
-              data: {
-                member_name: selectedMember,
-                login_username: username
-              }
-            }
-          });
-          if (res.data?.user && !res.error) {
-            sbUser = res.data.user;
-          }
-        } catch (_e) {}
-
         const newAcc = {
-          id: sbUser?.id || ('member-' + selectedMember.toLowerCase().replace(/\s+/g, '-')),
+          id: 'member-' + selectedMember.toLowerCase().replace(/\s+/g, '-'),
           username: username,
           password: password,
-          member_name: selectedMember,
-          user_metadata: { member_name: selectedMember, login_username: username }
+          member_name: selectedMember
         };
+
+        try {
+          await sb.from('member_accounts').upsert(newAcc, { onConflict: 'member_name' });
+        } catch (_e) {}
+
         accounts.push(newAcc);
+        remoteAccountsCache = accounts;
         saveLocalAccounts(accounts);
         refreshAvailableMembersSelect();
 
-        currentUser = newAcc;
-        saveLocalSession(newAcc);
+        const sessionUser = {
+          ...newAcc,
+          user_metadata: { member_name: selectedMember, login_username: username }
+        };
+        currentUser = sessionUser;
+        saveLocalSession(sessionUser);
 
         await showApp();
         switchMainTab('presentation');
       } else {
-        const accounts = getLocalAccounts();
         const found = accounts.find(
-          a => a.username.toLowerCase() === username.toLowerCase() && a.password === password
+          a => (a.username || '').toLowerCase() === username.toLowerCase() && a.password === password
         );
 
         if (found) {
-          currentUser = found;
-          saveLocalSession(found);
-          showApp();
-          return;
-        }
-
-        const res = await sb.auth.signInWithPassword({
-          email: internalEmail,
-          password: sbPassword
-        });
-
-        if (!res.error && res.data?.user) {
-          const memberName = res.data.user.user_metadata?.member_name || 'Titus';
-          const syncedAcc = {
-            id: res.data.user.id,
-            username: username,
-            password: password,
-            member_name: memberName,
-            user_metadata: { member_name: memberName, login_username: username }
+          const sessionUser = {
+            ...found,
+            user_metadata: { member_name: found.member_name, login_username: found.username }
           };
-          accounts.push(syncedAcc);
-          saveLocalAccounts(accounts);
-          currentUser = syncedAcc;
-          saveLocalSession(syncedAcc);
+          currentUser = sessionUser;
+          saveLocalSession(sessionUser);
           showApp();
           return;
         }
 
-        errEl.textContent = "Nom d'utilisateur ou mot de passe incorrect (crée ton compte si c'est ta première visite).";
+        errEl.textContent = "Nom d'utilisateur ou mot de passe incorrect (ou compte supprimé).";
         errEl.classList.remove('hidden');
       }
     }
@@ -1345,11 +1348,12 @@
     let pendingDeleteMember = null;
     let pendingResetAll = false;
 
-    function openAccountsModal() {
+    async function openAccountsModal() {
       pendingDeleteMember = null;
       pendingResetAll = false;
       const fb = document.getElementById('accounts-feedback');
       if (fb) fb.classList.add('hidden');
+      await fetchAllAccounts();
       renderAccountsModalList();
       document.getElementById('accounts-modal').classList.remove('hidden');
     }
@@ -1364,7 +1368,7 @@
       const resetBtn = document.getElementById('btn-reset-all-accounts');
       if (!container) return;
 
-      const accounts = getLocalAccounts();
+      const accounts = remoteAccountsCache.length > 0 ? remoteAccountsCache : getLocalAccounts();
       if (resetBtn) {
         resetBtn.textContent = pendingResetAll ? '⚠️ Confirmer tout supprimer' : '🗑️ Tout réinitialiser';
       }
@@ -1422,14 +1426,19 @@
     }
 
     async function deleteAccountByMember(memberName) {
-      const accounts = getLocalAccounts();
+      try {
+        await sb.from('member_accounts').delete().ilike('member_name', memberName);
+      } catch (_e) {}
+
+      const accounts = await fetchAllAccounts();
       const updated = accounts.filter(a => (a.member_name || '').toLowerCase() !== memberName.toLowerCase());
+      remoteAccountsCache = updated;
       saveLocalAccounts(updated);
       pendingDeleteMember = null;
 
       const fb = document.getElementById('accounts-feedback');
       if (fb) {
-        fb.textContent = `✅ Le compte de ${memberName} a été supprimé. Le profil est de nouveau disponible.`;
+        fb.textContent = `✅ Le compte de ${memberName} a été supprimé partout. Le profil est de nouveau disponible.`;
         fb.classList.remove('hidden');
       }
 
@@ -1449,6 +1458,11 @@
         return;
       }
 
+      try {
+        await sb.from('member_accounts').delete().neq('member_name', '');
+      } catch (_e) {}
+
+      remoteAccountsCache = [];
       saveLocalAccounts([]);
       pendingResetAll = false;
 
@@ -1697,6 +1711,10 @@
       document.getElementById('hike-meeting').textContent = hike.meeting_point || 'À définir ensemble';
       document.getElementById('hike-desc').textContent = hike.description || 'Pas de description supplémentaire.';
 
+      const isBuiltin = String(hike.id) === 'baume-13-mars-2027' || String(hike.id) === 'herisson-18-avril-2027';
+      const delBtn = document.getElementById('btn-delete-hike');
+      if (delBtn) delBtn.classList.toggle('hidden', isBuiltin);
+
       const routeSection = document.getElementById('hike-route-section');
       const isBaume = (hike.title || '').includes('Baume-les-Messieurs');
       const isHerisson = (hike.title || '').includes('Cascades du Hérisson');
@@ -1776,6 +1794,20 @@
     function backToPlanningList() {
       document.getElementById('planning-detail-view').classList.add('hidden');
       document.getElementById('planning-list-view').classList.remove('hidden');
+    }
+
+    async function deleteCurrentHike() {
+      if (!currentHikeId) return;
+      if (typeof currentHikeId === 'number') {
+        try {
+          await sb.from('responses').delete().eq('hike_id', currentHikeId);
+          await sb.from('hikes').delete().eq('id', currentHikeId);
+        } catch (_e) {}
+      }
+      hikes = hikes.filter(h => String(h.id) !== String(currentHikeId));
+      saveLocalHikes(hikes);
+      backToPlanningList();
+      renderPlanningGrid();
     }
 
     function setMyStatus(status) {
