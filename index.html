@@ -1197,15 +1197,26 @@
     async function init() {
       await fetchAllAccounts();
 
-      sb.channel('randhommes-accounts-sync')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'member_accounts' }, async () => {
-          await fetchAllAccounts();
-          refreshAvailableMembersSelect();
-          if (!document.getElementById('accounts-modal').classList.contains('hidden')) {
-            renderAccountsModalList();
+      try {
+        if (typeof window.WebSocket !== 'undefined') {
+          const channel = sb
+            .channel('randhommes-accounts-sync')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'member_accounts' }, async () => {
+              await fetchAllAccounts();
+              refreshAvailableMembersSelect();
+              if (!document.getElementById('accounts-modal').classList.contains('hidden')) {
+                renderAccountsModalList();
+              }
+            });
+
+          const subResult = channel.subscribe();
+          if (subResult && typeof subResult.catch === 'function') {
+            subResult.catch(() => {});
           }
-        })
-        .subscribe();
+        }
+      } catch (_wsErr) {
+        // WebSockets are disabled in sandboxed preview environments; polling/refresh remains active
+      }
 
       const { data: { session } } = await sb.auth.getSession();
       if (session) {
@@ -1783,9 +1794,10 @@
       }
 
       const myMemberName = getMemberName(currentUser).toLowerCase();
+      const localResp = getLocalResponses(currentHikeId);
 
+      // Si l'id de la rando est un texte (randos intégrées ou locales), on utilise le stockage local partagé par membre
       if (!supabaseTablesReady || typeof currentHikeId !== 'number') {
-        const localResp = getLocalResponses(currentHikeId);
         const mine = localResp.find(r => (r.user_name || '').toLowerCase() === myMemberName);
         setMyStatus(mine ? mine.status : 'yes');
         renderStatusColumns(localResp);
@@ -1795,15 +1807,25 @@
       const { data, error } = await sb.from('responses').select('*').eq('hike_id', currentHikeId);
       if (error) {
         supabaseTablesReady = false;
-        const localResp = getLocalResponses(currentHikeId);
         const mine = localResp.find(r => (r.user_name || '').toLowerCase() === myMemberName);
         setMyStatus(mine ? mine.status : 'yes');
         renderStatusColumns(localResp);
         return;
       }
 
-      const responses = data || [];
-      const mine = responses.find(r => (r.user_name || '').toLowerCase() === myMemberName || r.user_id === currentUser.id);
+      // Dédupliquer par nom de membre en gardant la réponse la plus récente
+      const byMember = new Map();
+      (data || []).forEach(r => {
+        const key = (r.user_name || '').trim().toLowerCase();
+        if (!key) return;
+        const prev = byMember.get(key);
+        if (!prev || String(r.updated_at || '') >= String(prev.updated_at || '')) {
+          byMember.set(key, r);
+        }
+      });
+
+      const responses = Array.from(byMember.values());
+      const mine = responses.find(r => (r.user_name || '').toLowerCase() === myMemberName);
       setMyStatus(mine ? mine.status : 'yes');
       renderStatusColumns(responses);
     }
@@ -1902,19 +1924,36 @@
         updated_at: new Date().toISOString()
       };
 
-      if (!supabaseTablesReady || typeof currentHikeId !== 'number') {
-        saveLocalResponse(currentHikeId, payload);
-        const fb = document.getElementById('save-feedback');
-        fb.classList.remove('hidden');
-        setTimeout(() => fb.classList.add('hidden'), 3000);
-        await loadResponses();
-        return;
-      }
+      // Sauvegarde toujours une copie locale pour la rando courante
+      saveLocalResponse(currentHikeId, payload);
 
-      const { error } = await sb.from('responses').upsert(payload, { onConflict: 'hike_id,user_id' });
-      if (error) {
-        supabaseTablesReady = false;
-        saveLocalResponse(currentHikeId, payload);
+      if (supabaseTablesReady && typeof currentHikeId === 'number') {
+        // Met à jour si une ligne existe déjà pour ce membre et cette rando, sinon insère
+        const { data: existingRows } = await sb
+          .from('responses')
+          .select('id')
+          .eq('hike_id', currentHikeId)
+          .ilike('user_name', memberName);
+
+        let writeError = null;
+        if (Array.isArray(existingRows) && existingRows.length > 0) {
+          const { error } = await sb
+            .from('responses')
+            .update({
+              status: selectedStatus,
+              user_name: memberName,
+              updated_at: payload.updated_at
+            })
+            .eq('id', existingRows[0].id);
+          writeError = error;
+        } else {
+          const { error } = await sb.from('responses').insert(payload);
+          writeError = error;
+        }
+
+        if (writeError) {
+          supabaseTablesReady = false;
+        }
       }
 
       const fb = document.getElementById('save-feedback');
