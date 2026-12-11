@@ -14,8 +14,6 @@
     body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #070b09; color: #f3f4f6; overflow-x: hidden; }
     .font-display { font-family: 'Syne', sans-serif; }
     .glass { background: rgba(16, 24, 20, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(52, 211, 153, 0.16); }
-    
-    /* Effet de lueur atmosphérique */
     .hero-glow {
       background: radial-gradient(circle at 50% 42%, rgba(16, 185, 129, 0.18) 0%, rgba(7, 11, 9, 0) 65%);
     }
@@ -24,30 +22,28 @@
 <body class="min-h-screen bg-[#070b09]">
 
   <!-- ======================================================================= -->
-  <!-- SECTION HERO PARALLAXE : TITRE "RAND'HOMMES" FENDU PAR UNE MONTAGNE      -->
+  <!-- SECTION HERO PARALLAXE : COUPE NETTE + DESCENTE SUR LA PENTE            -->
   <!-- ======================================================================= -->
-  <section id="hero-scroll-zone" class="relative h-[210vh] w-full">
+  <section id="hero-scroll-zone" class="relative h-[230vh] w-full">
     <div class="sticky top-0 h-screen w-full overflow-hidden flex flex-col items-center justify-center hero-glow">
 
-      <!-- Petites étoiles / particules subtiles en fond -->
       <div class="absolute inset-0 opacity-30 pointer-events-none"
            style="background-image: radial-gradient(#34d399 1px, transparent 1px); background-size: 48px 48px;">
       </div>
 
-      <!-- Sous-titre haut -->
       <div id="hero-badge" class="mb-4 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-xs font-bold uppercase tracking-[0.2em] transition-opacity duration-200">
         ⛰️ Expéditions & Bivouacs
       </div>
 
-      <!-- TITRE QUI SE CASSE EN DEUX AU SCROLL -->
+      <!-- TITRE FENDU AU CENTRE PAR L'ARÊTE DE LA MONTAGNE -->
       <div class="relative z-20 flex items-center justify-center select-none px-4">
-        <h1 class="font-display font-extrabold text-4xl sm:text-6xl md:text-8xl tracking-tight text-white flex items-center whitespace-nowrap drop-shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
-          <span id="title-left" class="inline-block will-change-transform">Rand’</span>
-          <span id="title-right" class="inline-block will-change-transform text-emerald-400">Hommes</span>
+        <div id="split-crack" class="w-[3px] h-14 sm:h-24 bg-emerald-300/80 shadow-[0_0_18px_#34d399] opacity-0 transition-opacity duration-150 pointer-events-none z-30"></div>
+        <h1 class="font-display font-extrabold text-4xl sm:text-6xl md:text-8xl tracking-tight text-white flex items-center whitespace-nowrap drop-shadow-[0_12px_30px_rgba(0,0,0,0.95)] -ml-[2px]">
+          <span id="title-left" class="inline-block will-change-transform origin-bottom-right">Rand’</span>
+          <span id="title-right" class="inline-block will-change-transform origin-bottom-left text-emerald-400">Hommes</span>
         </h1>
       </div>
 
-      <!-- Indication de scroll -->
       <div id="scroll-hint" class="absolute bottom-10 z-30 flex flex-col items-center gap-2 text-gray-400 text-xs font-semibold uppercase tracking-widest animate-bounce">
         <span>Scrolle pour gravir</span>
         <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -55,17 +51,17 @@
         </svg>
       </div>
 
-      <!-- MONTAGNE ARRIÈRE-PLAN (Chaîne lointaine) -->
+      <!-- MONTAGNE ARRIÈRE-PLAN -->
       <svg id="mountain-back" viewBox="0 0 1440 500" preserveAspectRatio="none"
            class="absolute bottom-0 left-0 w-full h-[55vh] z-10 will-change-transform pointer-events-none"
-           style="transform: translateY(45%);">
+           style="transform: translateY(48%);">
         <path fill="#0d1713" d="M0,500 L0,330 L210,190 L430,310 L690,140 L960,290 L1210,160 L1440,280 L1440,500 Z" />
       </svg>
 
-      <!-- MONTAGNE PRINCIPALE (Pic acéré qui vient fendre le titre au centre) -->
+      <!-- MONTAGNE PRINCIPALE -->
       <svg id="mountain-peak" viewBox="0 0 1440 650" preserveAspectRatio="none"
-           class="absolute bottom-0 left-0 w-full h-[78vh] z-20 will-change-transform pointer-events-none"
-           style="transform: translateY(72%);">
+           class="absolute bottom-0 left-0 w-full h-[80vh] z-20 will-change-transform pointer-events-none"
+           style="transform: translateY(74%);">
         <defs>
           <linearGradient id="peakGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="#1e3a2f" />
@@ -73,32 +69,25 @@
             <stop offset="100%" stop-color="#070b09" />
           </linearGradient>
           <linearGradient id="snowRidge" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.9" />
+            <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.95" />
             <stop offset="100%" stop-color="#34d399" stop-opacity="0.25" />
           </linearGradient>
         </defs>
 
-        <!-- Corps principal de la montagne avec sommet centré à x=720 -->
         <path fill="url(#peakGrad)" d="M-50,650 L360,340 L540,240 L720,35 L900,235 L1100,350 L1490,650 Z" />
-
-        <!-- Crête éclairée / neige sur le versant gauche du pic -->
         <path fill="url(#snowRidge)" d="M720,35 L645,145 L685,135 L705,175 L728,130 L755,155 Z" />
-
-        <!-- Arête rocheuse centrale qui souligne la cassure -->
-        <path stroke="#34d399" stroke-opacity="0.35" stroke-width="2" fill="none" d="M720,35 L705,175 L730,290 L710,430" />
+        <path stroke="#6ee7b7" stroke-opacity="0.65" stroke-width="2.5" fill="none" d="M720,35 L705,175 L730,290 L710,430" />
       </svg>
 
-      <!-- Dégradé de transition doux vers la suite du site -->
       <div class="absolute bottom-0 left-0 w-full h-28 bg-gradient-to-t from-[#070b09] to-transparent z-30 pointer-events-none"></div>
     </div>
   </section>
 
   <!-- ======================================================================= -->
-  <!-- CONTENU DU SITE (BARRE DE NAV + CONNEXION / ORGANISATION DES RANDOS)    -->
+  <!-- CONTENU DU SITE                                                         -->
   <!-- ======================================================================= -->
   <div id="main-content" class="relative z-30 bg-[#070b09]">
 
-    <!-- HEADER STICKY -->
     <header class="sticky top-0 z-40 glass border-b border-emerald-500/15">
       <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
         <a href="#hero-scroll-zone" class="flex items-center gap-2.5 group">
@@ -124,7 +113,6 @@
 
     <main class="max-w-4xl mx-auto px-4 py-10 sm:py-14 min-h-screen">
 
-      <!-- ÉCRAN DE CONNEXION / INSCRIPTION -->
       <section id="auth-section" class="max-w-md mx-auto">
         <div class="glass rounded-2xl p-6 sm:p-8 shadow-2xl">
           <div class="text-center mb-6">
@@ -163,10 +151,7 @@
         </div>
       </section>
 
-      <!-- APPLICATION PRINCIPALE (UNE FOIS CONNECTÉ) -->
       <section id="app-section" class="hidden space-y-6">
-
-        <!-- BARRE DE SÉLECTION / CRÉATION DE RANDO -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-1 min-w-[220px]">
             <select id="hike-selector" onchange="selectHike(this.value)" class="w-full sm:w-auto px-4 py-2.5 rounded-xl glass text-white font-semibold text-sm focus:outline-none focus:border-emerald-400 cursor-pointer">
@@ -183,7 +168,6 @@
           </div>
         </div>
 
-        <!-- FICHE DE LA RANDONNÉE -->
         <div id="hike-card" class="glass rounded-2xl p-5 sm:p-7 shadow-xl relative overflow-hidden">
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div>
@@ -218,7 +202,6 @@
           </div>
         </div>
 
-        <!-- TA RÉPONSE (PRÉSENCE + CE QUE TU RAMÈNES) -->
         <div class="glass rounded-2xl p-5 sm:p-6 border-emerald-500/30">
           <h3 class="text-base sm:text-lg font-bold text-white mb-4 flex items-center gap-2">
             <span>🙋‍♂️</span> Ta participation
@@ -252,7 +235,6 @@
           </form>
         </div>
 
-        <!-- LISTE DES POTES & DU MATOS -->
         <div class="grid md:grid-cols-2 gap-6">
           <div class="glass rounded-2xl p-5 sm:p-6">
             <div class="flex items-center justify-between mb-4">
@@ -280,7 +262,6 @@
             </div>
           </div>
         </div>
-
       </section>
     </main>
   </div>
@@ -336,12 +317,10 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. ANIMATION PARALLAXE : LA MONTAGNE CASSE "RAND'HOMMES" EN DEUX
-    // =========================================================================
     const heroZone = document.getElementById('hero-scroll-zone');
     const titleLeft = document.getElementById('title-left');
     const titleRight = document.getElementById('title-right');
+    const splitCrack = document.getElementById('split-crack');
     const mountainPeak = document.getElementById('mountain-peak');
     const mountainBack = document.getElementById('mountain-back');
     const heroBadge = document.getElementById('hero-badge');
@@ -353,29 +332,31 @@
       const scrollable = heroZone.offsetHeight - window.innerHeight;
       if (scrollable <= 0) return;
 
-      // Progression entre 0 (tout en haut) et 1 (fin de la zone hero)
       const progress = Math.min(Math.max(-rect.top / scrollable, 0), 1);
 
-      // La montagne principale monte de 72% vers 0% pour transpercer le milieu du titre
-      const peakY = 72 - (progress * 72);
+      const peakY = 74 - (progress * 74);
       mountainPeak.style.transform = `translateY(${peakY}%)`;
 
-      // La chaîne arrière monte plus doucement (effet de profondeur)
-      const backY = 45 - (progress * 45);
+      const backY = 48 - (progress * 48);
       mountainBack.style.transform = `translateY(${backY}%)`;
 
-      // Dès que le sommet approche du centre (progress > 0.18), les deux moitiés s'écartent et pivotent légèrement
-      const splitProgress = Math.max((progress - 0.15) / 0.85, 0);
+      // Coupe franche + descente le long des pentes (vers le bas et l'extérieur)
+      const splitProgress = Math.max((progress - 0.14) / 0.86, 0);
       const isMobile = window.innerWidth < 640;
-      const maxSplit = isMobile ? 52 : 135; // écartement en pixels
+      const maxX = isMobile ? 75 : 190;
+      const maxDescendY = isMobile ? 95 : 155; // dévale vers le bas le long de la pente
 
-      const offsetX = splitProgress * maxSplit;
-      const tilt = splitProgress * 7; // légère inclinaison façon roche fendue
-      const dropY = splitProgress * 18;
-      const fade = 1 - Math.max((progress - 0.78) / 0.22, 0);
+      const offsetX = splitProgress * maxX;
+      const descendY = Math.pow(splitProgress, 1.25) * maxDescendY;
+      const rot = splitProgress * 16; // bascule en dévalant
+      const fade = 1 - Math.max((progress - 0.75) / 0.25, 0);
 
-      titleLeft.style.transform = `translate3d(-${offsetX}px, ${dropY}px, 0) rotate(-${tilt}deg)`;
-      titleRight.style.transform = `translate3d(${offsetX}px, ${dropY}px, 0) rotate(${tilt}deg)`;
+      // Ligne de cassure visible pendant l'impact
+      const crackOpacity = splitProgress > 0 && splitProgress < 0.85 ? Math.sin(Math.min(splitProgress * 1.4, 1) * Math.PI) : 0;
+      splitCrack.style.opacity = crackOpacity;
+
+      titleLeft.style.transform = `translate3d(-${offsetX}px, ${descendY}px, 0) rotate(-${rot}deg)`;
+      titleRight.style.transform = `translate3d(${offsetX}px, ${descendY}px, 0) rotate(${rot}deg)`;
       titleLeft.style.opacity = fade;
       titleRight.style.opacity = fade;
 
@@ -387,9 +368,6 @@
     window.addEventListener('resize', updateHeroParallax);
     updateHeroParallax();
 
-    // =========================================================================
-    // 2. LOGIQUE SUPABASE (COMPTES, RANDOS & PARTICIPATIONS)
-    // =========================================================================
     const SUPABASE_URL = "https://vzbhpdizlebmeddvfvbu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_FGtobhyOMQqUmCctJVDgwg_9i7YZtbZ";
 
