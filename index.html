@@ -2052,7 +2052,7 @@
       const numericHikeId = Number(currentHikeId);
       const isNumericId = Number.isFinite(numericHikeId) && hikeKey.trim() !== '' && !hikeKey.startsWith('local-');
       const markerItems = `hike_key:${hikeKey}`;
-      const dbHikeId = isNumericId ? numericHikeId : 0;
+      const dbHikeId = isNumericId ? numericHikeId : null;
       const safeUserId = `member-${memberName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}`;
 
       const payload = {
