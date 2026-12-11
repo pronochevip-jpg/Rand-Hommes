@@ -1114,55 +1114,28 @@
     async function fetchAllAccounts() {
       const warnBanner = document.getElementById('sync-warning-banner');
       try {
-        const { data, error } = await sb.from('member_accounts').select('*');
+        const { data, error } = await sb
+          .from('member_accounts')
+          .select('member_name, username, password, created_at');
+
         if (!error && Array.isArray(data)) {
           if (warnBanner) warnBanner.classList.add('hidden');
-          const localOnly = getLocalAccounts();
-          if (data.length === 0 && localOnly.length > 0 && currentUser) {
-            const toSync = localOnly.map(a => ({
-              member_name: a.member_name,
-              username: a.username,
-              password: a.password
-            }));
-            await sb.from('member_accounts').upsert(toSync, { onConflict: 'member_name' });
-            const retry = await sb.from('member_accounts').select('*');
-            if (!retry.error && Array.isArray(retry.data)) {
-              remoteAccountsCache = retry.data;
-              saveLocalAccounts(retry.data);
-              return retry.data;
-            }
-          }
           remoteAccountsCache = data;
           saveLocalAccounts(data);
           return data;
         }
+
         if (warnBanner) {
-          warnBanner.innerHTML = `⚠️ <strong>Synchronisation Supabase en attente :</strong> ${escapeHtml(error?.message || 'table inaccessible')}`;
+          warnBanner.innerHTML = `⚠️ <strong>Erreur Supabase :</strong> ${escapeHtml(error?.message || 'impossible de lire member_accounts')}`;
           warnBanner.classList.remove('hidden');
         }
       } catch (e) {
         if (warnBanner) {
-          warnBanner.innerHTML = `⚠️ <strong>Synchronisation Supabase en attente :</strong> ${escapeHtml(e?.message || 'erreur réseau')}`;
+          warnBanner.innerHTML = `⚠️ <strong>Erreur réseau Supabase :</strong> ${escapeHtml(e?.message || 'erreur inconnue')}`;
           warnBanner.classList.remove('hidden');
         }
       }
-      return remoteAccountsCache.length > 0 ? remoteAccountsCache : getLocalAccounts();
-    }
-          }
-          remoteAccountsCache = data;
-          saveLocalAccounts(data);
-          return data;
-        }
-        if (warnBanner) {
-          warnBanner.innerHTML = `⚠️ <strong>Synchronisation Supabase en attente :</strong> ${escapeHtml(error?.message || 'table inaccessible')}`;
-          warnBanner.classList.remove('hidden');
-        }
-      } catch (e) {
-        if (warnBanner) {
-          warnBanner.innerHTML = `⚠️ <strong>Synchronisation Supabase en attente :</strong> ${escapeHtml(e?.message || 'erreur réseau')}`;
-          warnBanner.classList.remove('hidden');
-        }
-      }
+
       return getLocalAccounts();
     }
 
@@ -1288,19 +1261,19 @@
     function refreshAvailableMembersSelect() {
       const selectEl = document.getElementById('auth-member');
       if (!selectEl) return;
-      const accounts = remoteAccountsCache.length > 0 ? remoteAccountsCache : getLocalAccounts();
-      const takenMembers = new Set(accounts.map(a => (a.member_name || '').toLowerCase()));
+      const accounts = remoteAccountsCache;
+      const takenMembers = new Set(accounts.map(a => (a.member_name || '').trim().toLowerCase()));
       const currentVal = selectEl.value;
 
       selectEl.innerHTML = `<option value="">-- Sélectionne ton profil Rand'Hommes --</option>` +
         climbers.map(c => {
-          const isTaken = takenMembers.has(c.name.toLowerCase());
+          const isTaken = takenMembers.has(c.name.trim().toLowerCase());
           return `<option value="${escapeHtml(c.name)}" ${isTaken ? 'disabled' : ''}>
             ${escapeHtml(c.name)}${isTaken ? ' (Compte déjà créé)' : ''}
           </option>`;
         }).join('');
 
-      if (currentVal && !takenMembers.has(currentVal.toLowerCase())) {
+      if (currentVal && !takenMembers.has(currentVal.trim().toLowerCase())) {
         selectEl.value = currentVal;
       }
     }
@@ -1325,13 +1298,11 @@
         return;
       }
 
-      const internalEmail = usernameToInternalEmail(username);
-      const sbPassword = normalizePasswordForSupabase(password);
       const accounts = await fetchAllAccounts();
 
       if (authMode === 'signup') {
         const memberAlreadyTaken = accounts.some(
-          a => (a.member_name || '').toLowerCase() === selectedMember.toLowerCase()
+          a => (a.member_name || '').trim().toLowerCase() === selectedMember.trim().toLowerCase()
         );
         if (memberAlreadyTaken) {
           errEl.textContent = `Un compte existe déjà pour ${selectedMember}. Passe sur l'onglet Connexion !`;
@@ -1341,7 +1312,7 @@
         }
 
         const usernameTaken = accounts.some(
-          a => (a.username || '').toLowerCase() === username.toLowerCase()
+          a => (a.username || '').trim().toLowerCase() === username.toLowerCase()
         );
         if (usernameTaken) {
           errEl.textContent = "Ce nom d'utilisateur est déjà utilisé, choisis-en un autre.";
@@ -1355,23 +1326,28 @@
           password: password
         };
 
-        const { error: upsertErr } = await sb.from('member_accounts').upsert(newAcc, { onConflict: 'member_name' });
-        if (upsertErr) {
+        const { data: insertedRows, error: insertErr } = await sb
+          .from('member_accounts')
+          .insert(newAcc)
+          .select();
+
+        if (insertErr) {
+          errEl.textContent = `Erreur d'enregistrement Supabase : ${insertErr.message}`;
+          errEl.classList.remove('hidden');
           const warnBanner = document.getElementById('sync-warning-banner');
-          if (warnBanner) warnBanner.classList.remove('hidden');
+          if (warnBanner) {
+            warnBanner.innerHTML = `⚠️ <strong>Erreur écriture Supabase :</strong> ${escapeHtml(insertErr.message)}`;
+            warnBanner.classList.remove('hidden');
+          }
+          return;
         }
 
-        const localEntry = {
-          id: 'member-' + selectedMember.toLowerCase().replace(/\s+/g, '-'),
-          ...newAcc
-        };
-        accounts.push(localEntry);
-        remoteAccountsCache = accounts;
-        saveLocalAccounts(accounts);
+        await fetchAllAccounts();
         refreshAvailableMembersSelect();
 
+        const createdRow = (insertedRows && insertedRows[0]) || newAcc;
         const sessionUser = {
-          ...localEntry,
+          ...createdRow,
           user_metadata: { member_name: selectedMember, login_username: username }
         };
         currentUser = sessionUser;
@@ -1381,7 +1357,7 @@
         switchMainTab('presentation');
       } else {
         const found = accounts.find(
-          a => (a.username || '').toLowerCase() === username.toLowerCase() && a.password === password
+          a => (a.username || '').trim().toLowerCase() === username.toLowerCase() && a.password === password
         );
 
         if (found) {
@@ -1430,7 +1406,7 @@
       const resetBtn = document.getElementById('btn-reset-all-accounts');
       if (!container) return;
 
-      const accounts = remoteAccountsCache.length > 0 ? remoteAccountsCache : getLocalAccounts();
+      const accounts = remoteAccountsCache;
       if (resetBtn) {
         resetBtn.textContent = pendingResetAll ? '⚠️ Confirmer tout supprimer' : '🗑️ Tout réinitialiser';
       }
