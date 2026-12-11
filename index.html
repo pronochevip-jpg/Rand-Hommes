@@ -1929,16 +1929,21 @@
 
       const byMember = new Map();
       remoteRows.forEach(r => {
-        const key = (r.user_name || '').trim().toLowerCase();
+        const key = String(r.user_name || r.user_id || '').trim().toLowerCase();
         if (!key) return;
-        byMember.set(key, r);
+        byMember.set(key, {
+          ...r,
+          user_name: String(r.user_name || r.user_id || '').trim()
+        });
       });
 
       const responses = Array.from(byMember.values());
       const mine = responses.find(r => (r.user_name || '').toLowerCase() === myMemberName);
       setMyStatus(mine ? mine.status : 'yes');
       renderStatusColumns(responses);
-      if (statusHint) statusHint.textContent = `✅ Base partagée Supabase (${responses.length} réponse(s))`;
+      if (statusHint) {
+        statusHint.textContent = `✅ Base partagée Supabase (${responses.length} réponse(s) sur ${allRows.length} ligne(s) totale(s))`;
+      }
     }
 
     function renderStatusColumns(responses) {
@@ -2062,17 +2067,20 @@
 
       const statusHint = document.getElementById('responses-debug-status');
       let writeError = null;
+      let savedCount = 0;
 
       const { data: existingRows, error: selectErr } = await sb
         .from('responses')
-        .select('*')
-        .ilike('user_name', memberName);
+        .select('*');
 
       if (selectErr) {
         writeError = selectErr;
       } else {
-        const matchingRows = (existingRows || []).filter(row => {
-          const rowItems = String(row.items || '');
+        const allRows = Array.isArray(existingRows) ? existingRows : [];
+        const matchingRows = allRows.filter(row => {
+          const sameUser = String(row.user_name || row.user_id || '').trim().toLowerCase() === memberName.toLowerCase();
+          if (!sameUser) return false;
+          const rowItems = String(row.items || '').trim();
           if (isNumericId) {
             return Number(row.hike_id) === numericHikeId || rowItems === `hike_key:${hikeKey}`;
           }
@@ -2081,7 +2089,7 @@
 
         if (matchingRows.length > 0 && matchingRows[0].id !== undefined && matchingRows[0].id !== null) {
           const primaryRow = matchingRows[0];
-          const { error: updErr } = await sb
+          const { data: updData, error: updErr } = await sb
             .from('responses')
             .update({
               hike_id: dbHikeId,
@@ -2090,8 +2098,10 @@
               status: selectedStatus,
               items: markerItems
             })
-            .eq('id', primaryRow.id);
+            .eq('id', primaryRow.id)
+            .select();
           writeError = updErr;
+          savedCount = Array.isArray(updData) ? updData.length : 0;
 
           if (!updErr && matchingRows.length > 1) {
             const extraIds = matchingRows.slice(1).map(r => r.id).filter(Boolean);
@@ -2100,8 +2110,12 @@
             }
           }
         } else {
-          const { error: insErr } = await sb.from('responses').insert(payload);
+          const { data: insData, error: insErr } = await sb
+            .from('responses')
+            .insert(payload)
+            .select();
           writeError = insErr;
+          savedCount = Array.isArray(insData) ? insData.length : 0;
         }
       }
 
@@ -2109,6 +2123,7 @@
         if (statusHint) statusHint.textContent = `❌ Erreur Supabase : ${writeError.message}`;
       } else {
         supabaseTablesReady = true;
+        if (statusHint) statusHint.textContent = `✅ Enregistré Supabase (${savedCount} ligne(s)) • statut: ${selectedStatus}`;
       }
 
       const fb = document.getElementById('save-feedback');
