@@ -1117,6 +1117,21 @@
         const { data, error } = await sb.from('member_accounts').select('*');
         if (!error && Array.isArray(data)) {
           if (warnBanner) warnBanner.classList.add('hidden');
+          const localOnly = getLocalAccounts();
+          if (data.length === 0 && localOnly.length > 0) {
+            const toSync = localOnly.map(a => ({
+              member_name: a.member_name,
+              username: a.username,
+              password: a.password
+            }));
+            await sb.from('member_accounts').upsert(toSync, { onConflict: 'member_name' });
+            const retry = await sb.from('member_accounts').select('*');
+            if (!retry.error && Array.isArray(retry.data)) {
+              remoteAccountsCache = retry.data;
+              saveLocalAccounts(retry.data);
+              return retry.data;
+            }
+          }
           remoteAccountsCache = data;
           saveLocalAccounts(data);
           return data;
@@ -1191,6 +1206,16 @@
 
     async function init() {
       await fetchAllAccounts();
+
+      sb.channel('randhommes-accounts-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'member_accounts' }, async () => {
+          await fetchAllAccounts();
+          refreshAvailableMembersSelect();
+          if (!document.getElementById('accounts-modal').classList.contains('hidden')) {
+            renderAccountsModalList();
+          }
+        })
+        .subscribe();
 
       const { data: { session } } = await sb.auth.getSession();
       if (session) {
