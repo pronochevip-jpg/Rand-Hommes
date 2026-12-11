@@ -1581,7 +1581,14 @@
           if (isNumericId) {
             await sb.from('responses').delete().eq('hike_id', numericHikeId);
           } else {
-            await sb.from('responses').delete().eq('items', `hike_key:${hikeKey}`);
+            const { data: allRows } = await sb.from('responses').select('id, user_id, hike_id');
+            const toDelete = (Array.isArray(allRows) ? allRows : [])
+              .filter(r => String(r.user_id || '').startsWith(`hike_${hikeKey}__`) || (hikeKey === DEFAULT_HIKE.id && r.hike_id === null))
+              .map(r => r.id)
+              .filter(Boolean);
+            if (toDelete.length > 0) {
+              await sb.from('responses').delete().in('id', toDelete);
+            }
           }
         } catch (_e) {}
       }
@@ -1891,6 +1898,7 @@
       const hikeKey = String(currentHikeId);
       const numericHikeId = Number(currentHikeId);
       const isNumericId = Number.isFinite(numericHikeId) && hikeKey.trim() !== '' && !hikeKey.startsWith('local-');
+      const hikePrefix = `hike_${hikeKey}__`;
 
       if (!supabaseTablesReady) {
         const mine = localResp.find(r => (r.user_name || '').toLowerCase() === myMemberName);
@@ -1902,21 +1910,33 @@
 
       let remoteRows = [];
       let fetchError = null;
+      let totalRowsCount = 0;
 
       const resAll = await sb.from('responses').select('*');
       if (resAll.error) {
         fetchError = resAll.error;
       } else {
         const allRows = Array.isArray(resAll.data) ? resAll.data : [];
-        const matched = allRows.filter(r => {
-          const rowItems = String(r.items || '').trim();
+        totalRowsCount = allRows.length;
+        remoteRows = allRows.filter(r => {
+          const rowUserId = String(r.user_id || '');
           const rowHikeId = r.hike_id;
-          if (rowItems === `hike_key:${hikeKey}`) return true;
-          if (isNumericId && Number(rowHikeId) === numericHikeId) return true;
-          if (!isNumericId && (rowHikeId === hikeKey || Number(rowHikeId) === 0)) return true;
+
+          // 1) Correspondance explicite par préfixe de rando dans user_id
+          if (rowUserId.startsWith(hikePrefix)) return true;
+
+          // 2) Randonnée créée dans Supabase (ID numérique)
+          if (isNumericId && rowHikeId !== null && rowHikeId !== undefined && Number(rowHikeId) === numericHikeId) {
+            return true;
+          }
+
+          // 3) Randonnée par défaut (Baume-les-Messieurs) si ligne sans préfixe hike_ et hike_id nul
+          if (hikeKey === DEFAULT_HIKE.id && !rowUserId.startsWith('hike_') && (rowHikeId === null || rowHikeId === undefined)) {
+            return true;
+          }
+
           return false;
         });
-        remoteRows = matched.length > 0 ? matched : allRows;
       }
 
       if (fetchError) {
@@ -1929,11 +1949,11 @@
 
       const byMember = new Map();
       remoteRows.forEach(r => {
-        const key = String(r.user_name || r.user_id || '').trim().toLowerCase();
+        const key = String(r.user_name || '').trim().toLowerCase();
         if (!key) return;
         byMember.set(key, {
           ...r,
-          user_name: String(r.user_name || r.user_id || '').trim()
+          user_name: String(r.user_name || '').trim()
         });
       });
 
@@ -1942,7 +1962,7 @@
       setMyStatus(mine ? mine.status : 'yes');
       renderStatusColumns(responses);
       if (statusHint) {
-        statusHint.textContent = `✅ Base partagée Supabase (${responses.length} réponse(s) sur ${allRows.length} ligne(s) totale(s))`;
+        statusHint.textContent = `✅ Base partagée Supabase (${responses.length} réponse(s) pour cette rando • ${totalRowsCount} au total)`;
       }
     }
 
@@ -2051,16 +2071,15 @@
       const hikeKey = String(currentHikeId);
       const numericHikeId = Number(currentHikeId);
       const isNumericId = Number.isFinite(numericHikeId) && hikeKey.trim() !== '' && !hikeKey.startsWith('local-');
-      const markerItems = `hike_key:${hikeKey}`;
       const dbHikeId = isNumericId ? numericHikeId : null;
-      const safeUserId = `member-${memberName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}`;
+      const memberSlug = memberName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+      const scopedUserId = `hike_${hikeKey}__${memberSlug}`;
 
       const payload = {
         hike_id: dbHikeId,
-        user_id: safeUserId,
+        user_id: scopedUserId,
         user_name: memberName,
-        status: selectedStatus,
-        items: markerItems
+        status: selectedStatus
       };
 
       saveLocalResponse(currentHikeId, payload);
@@ -2077,14 +2096,20 @@
         writeError = selectErr;
       } else {
         const allRows = Array.isArray(existingRows) ? existingRows : [];
+        const hikePrefix = `hike_${hikeKey}__`;
+
         const matchingRows = allRows.filter(row => {
-          const sameUser = String(row.user_name || row.user_id || '').trim().toLowerCase() === memberName.toLowerCase();
+          const sameUser = String(row.user_name || '').trim().toLowerCase() === memberName.toLowerCase();
           if (!sameUser) return false;
-          const rowItems = String(row.items || '').trim();
-          if (isNumericId) {
-            return Number(row.hike_id) === numericHikeId || rowItems === `hike_key:${hikeKey}`;
+          const rowUserId = String(row.user_id || '');
+          if (rowUserId.startsWith(hikePrefix)) return true;
+          if (isNumericId && row.hike_id !== null && row.hike_id !== undefined && Number(row.hike_id) === numericHikeId) {
+            return true;
           }
-          return rowItems === `hike_key:${hikeKey}` || Number(row.hike_id) === 0;
+          if (hikeKey === DEFAULT_HIKE.id && !rowUserId.startsWith('hike_') && (row.hike_id === null || row.hike_id === undefined)) {
+            return true;
+          }
+          return false;
         });
 
         if (matchingRows.length > 0 && matchingRows[0].id !== undefined && matchingRows[0].id !== null) {
@@ -2093,10 +2118,9 @@
             .from('responses')
             .update({
               hike_id: dbHikeId,
-              user_id: safeUserId,
+              user_id: scopedUserId,
               user_name: memberName,
-              status: selectedStatus,
-              items: markerItems
+              status: selectedStatus
             })
             .eq('id', primaryRow.id)
             .select();
