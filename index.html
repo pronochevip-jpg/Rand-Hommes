@@ -126,8 +126,11 @@
         </nav>
 
         <div class="flex items-center gap-2 order-2 sm:order-3">
-          <div id="user-header" class="hidden flex items-center gap-2.5">
+          <div id="user-header" class="hidden flex items-center gap-2">
             <span id="user-badge" class="text-xs font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full"></span>
+            <button type="button" onclick="openAccountsModal()" class="text-xs font-semibold text-gray-300 hover:text-white transition px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10" title="Gérer ou supprimer des comptes">
+              ⚙️ Comptes
+            </button>
             <button onclick="logout()" class="text-xs text-gray-400 hover:text-white transition px-2 py-1.5 rounded-lg hover:bg-white/5">
               Déconnexion
             </button>
@@ -203,7 +206,7 @@
             <div class="text-center mb-6">
               <span class="inline-block text-3xl mb-2">🥾</span>
               <h2 class="text-2xl font-bold text-white">Accès au Planning</h2>
-              <p class="text-sm text-gray-400 mt-1">Connecte-toi ou crée ton compte en 10 secondes pour voir les dates et indiquer ta présence.</p>
+              <p class="text-sm text-gray-400 mt-1">Choisis qui tu es dans le groupe et connecte-toi avec ton nom d'utilisateur (sans email).</p>
             </div>
 
             <div class="flex rounded-xl bg-black/40 p-1 mb-5 border border-white/5">
@@ -212,19 +215,31 @@
             </div>
 
             <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
-              <div id="pseudo-field" class="hidden">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Ton prénom / pseudo</label>
-                <input type="text" id="auth-name" placeholder="Ex: Davy, Alex, Lucas..." class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+              <div id="member-select-field" class="hidden">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Qui es-tu dans le groupe ? *</label>
+                <select id="auth-member" class="w-full px-4 py-2.5 rounded-xl bg-black/70 border border-white/15 text-white focus:outline-none focus:border-emerald-400">
+                  <option value="">-- Sélectionne ton profil Rand'Hommes --</option>
+                  <option value="Titus">Titus</option>
+                  <option value="Le sim">Le sim</option>
+                  <option value="Laroche">Laroche</option>
+                  <option value="Barra">Barra</option>
+                  <option value="Grotto">Grotto</option>
+                  <option value="Gach">Gach</option>
+                  <option value="Bibiche">Bibiche</option>
+                  <option value="Chapi">Chapi</option>
+                  <option value="Le dave">Le dave</option>
+                </select>
+                <p class="text-[11px] text-emerald-400/80 mt-1">Peu importe le nom d'utilisateur choisi dessous, ton compte restera lié à ce membre.</p>
               </div>
 
               <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Email</label>
-                <input type="email" id="auth-email" required placeholder="toi@exemple.fr" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Nom d'utilisateur *</label>
+                <input type="text" id="auth-username" required minlength="2" placeholder="Ex: titus42, dave_rando, leboss..." class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
               </div>
 
               <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Mot de passe</label>
-                <input type="password" id="auth-password" required minlength="6" placeholder="6 caractères minimum" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Mot de passe *</label>
+                <input type="password" id="auth-password" required minlength="4" placeholder="4 caractères minimum" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
               </div>
 
               <p id="auth-error" class="text-xs text-rose-400 hidden bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg"></p>
@@ -233,16 +248,24 @@
                 Se connecter
               </button>
             </form>
+
+            <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-gray-400">
+              <span>Besoin de libérer un profil ?</span>
+              <button type="button" onclick="openAccountsModal()" class="text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-2">
+                ⚙️ Gérer les comptes
+              </button>
+            </div>
           </div>
         </div>
 
         <div id="app-section" class="hidden space-y-6">
 
+          <!-- LISTE DES RANDOS -->
           <div id="planning-list-view" class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-2xl font-extrabold text-white">📅 Planning des sorties</h2>
-                <p class="text-sm text-gray-400">Clique sur une randonnée pour voir ses specs, les participants et ce que chacun ramène.</p>
+                <p class="text-sm text-gray-400">Clique sur une randonnée pour voir ses specs, le tracé et indiquer ta présence.</p>
               </div>
               <button onclick="openHikeModal('create')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs sm:text-sm font-bold transition shadow-md shadow-emerald-500/20">
                 + Ajouter une date
@@ -254,6 +277,7 @@
             </div>
           </div>
 
+          <!-- DÉTAIL D'UNE RANDO -->
           <div id="planning-detail-view" class="hidden space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <button onclick="backToPlanningList()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs sm:text-sm font-semibold text-gray-200 transition">
@@ -264,6 +288,7 @@
               </button>
             </div>
 
+            <!-- FICHE SPECS -->
             <div class="glass rounded-2xl p-5 sm:p-7 shadow-xl">
               <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div>
@@ -293,17 +318,257 @@
                 </div>
                 <div class="bg-black/30 rounded-xl p-3.5 border border-white/5">
                   <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">📝 Specs & Matériel</p>
-                  <p id="hike-desc" class="text-gray-300 leading-relaxed">-</p>
+                  <p id="hike-desc" class="text-gray-300 leading-relaxed whitespace-pre-line">-</p>
                 </div>
               </div>
             </div>
 
+            <!-- TRACÉ SVG COMPLET DE LA BOUCLE BAUME-LES-MESSIEURS + 5 ÉTAPES -->
+            <div id="hike-route-section" class="glass rounded-2xl p-5 sm:p-7 space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Itinéraire & Repères terrain</span>
+                  <h3 id="route-section-title" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">🗺️ Tracé de la boucle (Baume-les-Messieurs)</h3>
+                </div>
+                <span id="route-gps-badge" class="text-xs font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full">
+                  GPS : « Les belvédères de Baume-les-Messieurs »
+                </span>
+              </div>
+
+              <!-- CARTE SVG BAUME-LES-MESSIEURS -->
+              <div id="route-svg-baume" class="rounded-2xl overflow-hidden border border-emerald-500/20 bg-[#09110e]">
+                <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto block select-none">
+                  <defs>
+                    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#0d1b15"/>
+                      <stop offset="100%" stop-color="#070d0a"/>
+                    </linearGradient>
+                    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+                    </marker>
+                  </defs>
+
+                  <rect width="760" height="440" fill="url(#bgGrad)"/>
+
+                  <!-- Grille topographique légère -->
+                  <g stroke="#34d399" stroke-opacity="0.06" stroke-width="1">
+                    <line x1="0" y1="88" x2="760" y2="88"/>
+                    <line x1="0" y1="176" x2="760" y2="176"/>
+                    <line x1="0" y1="264" x2="760" y2="264"/>
+                    <line x1="0" y1="352" x2="760" y2="352"/>
+                    <line x1="152" y1="0" x2="152" y2="440"/>
+                    <line x1="304" y1="0" x2="304" y2="440"/>
+                    <line x1="456" y1="0" x2="456" y2="440"/>
+                    <line x1="608" y1="0" x2="608" y2="440"/>
+                  </g>
+
+                  <!-- Titre & infos -->
+                  <text x="28" y="38" fill="#ffffff" font-size="18" font-weight="800">Boucle de Baume-les-Messieurs</text>
+                  <text x="28" y="58" fill="#34d399" font-size="12" font-weight="600">8,5 km • +280 m D+ • ~2h45 • Niveau Facile</text>
+
+                  <!-- Boussole Nord -->
+                  <g transform="translate(705, 48)">
+                    <circle cx="0" cy="0" r="18" fill="#0f211a" stroke="#34d399" stroke-opacity="0.4" stroke-width="1.5"/>
+                    <polygon points="0,-11 4,3 0,0 -4,3" fill="#34d399"/>
+                    <text x="0" y="13" text-anchor="middle" fill="#9ca3af" font-size="8" font-weight="700">N</text>
+                  </g>
+
+                  <!-- Falaises du cirque -->
+                  <path d="M 615,125 C 655,155 660,210 615,245 C 530,295 360,305 215,295 C 155,290 125,255 135,205"
+                        fill="none" stroke="#1f3d30" stroke-width="14" stroke-linecap="round" opacity="0.6"/>
+                  <text x="410" y="215" text-anchor="middle" fill="#34d399" opacity="0.22" font-size="14" font-weight="800" letter-spacing="4">FOND DE LA RECULÉE</text>
+
+                  <!-- Rivière Le Dard -->
+                  <path d="M 595,180 Q 450,215 310,235 T 110,255" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="3" stroke-dasharray="5 4"/>
+                  <text x="330" y="252" fill="#38bdf8" opacity="0.55" font-size="10" font-style="italic">Rivière le Dard</text>
+
+                  <!-- TRACÉ DE LA BOUCLE -->
+                  <path d="M 510,185 L 595,175 Q 635,165 605,120 L 495,112"
+                        fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arrow)"/>
+                  <path d="M 495,112 L 340,115 L 205,140"
+                        fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arrow)"/>
+                  <path d="M 205,140 Q 130,175 155,245 L 275,275 L 420,255 L 510,185"
+                        fill="none" stroke="#34d399" stroke-width="3.5" stroke-dasharray="7 5" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+                  <!-- POINTS D'INTÉRÊT -->
+                  <g transform="translate(510, 185)">
+                    <circle cx="0" cy="0" r="8" fill="#10b981" stroke="#ffffff" stroke-width="2"/>
+                    <text x="0" y="-14" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">1. Parking Grottes</text>
+                    <text x="0" y="21" text-anchor="middle" fill="#a7f3d0" font-size="9.5">(Départ / Arrivée • 360 m)</text>
+                  </g>
+
+                  <g transform="translate(612, 165)">
+                    <circle cx="0" cy="0" r="7" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+                    <text x="14" y="4" fill="#7dd3fc" font-size="11" font-weight="700">2. Cascade des Tufs</text>
+                  </g>
+
+                  <g transform="translate(495, 112)">
+                    <circle cx="0" cy="0" r="7" fill="#fbbf24" stroke="#ffffff" stroke-width="2"/>
+                    <text x="0" y="-13" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="700">3. Belvédère de Sermu (530 m)</text>
+                  </g>
+
+                  <g transform="translate(340, 115)">
+                    <circle cx="0" cy="0" r="7" fill="#fbbf24" stroke="#ffffff" stroke-width="2"/>
+                    <text x="0" y="-13" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="700">4. Croix de Suchot (Pique-nique)</text>
+                  </g>
+
+                  <g transform="translate(205, 140)">
+                    <circle cx="0" cy="0" r="7" fill="#f87171" stroke="#ffffff" stroke-width="2"/>
+                    <text x="-12" y="-12" text-anchor="end" fill="#fecaca" font-size="11" font-weight="700">5. Échelles de Crançot</text>
+                    <text x="-12" y="2" text-anchor="end" fill="#fca5a5" font-size="9.5">(Descente dans le cirque)</text>
+                  </g>
+
+                  <g transform="translate(275, 275)">
+                    <circle cx="0" cy="0" r="7" fill="#34d399" stroke="#ffffff" stroke-width="2"/>
+                    <text x="0" y="20" text-anchor="middle" fill="#d1fae5" font-size="11" font-weight="700">6. Village &amp; Abbaye (320 m)</text>
+                  </g>
+
+                  <!-- Légende bas -->
+                  <g transform="translate(28, 392)">
+                    <rect x="0" y="-14" width="704" height="34" rx="8" fill="#0d1a14" stroke="#34d399" stroke-opacity="0.2"/>
+                    <line x1="16" y1="3" x2="42" y2="3" stroke="#34d399" stroke-width="3"/>
+                    <text x="50" y="7" fill="#d1fae5" font-size="10.5">Montée &amp; fond de vallée</text>
+
+                    <line x1="215" y1="3" x2="241" y2="3" stroke="#fbbf24" stroke-width="3"/>
+                    <text x="249" y="7" fill="#fde68a" font-size="10.5">Plateau &amp; belvédères</text>
+
+                    <line x1="405" y1="3" x2="431" y2="3" stroke="#34d399" stroke-width="3" stroke-dasharray="6 4"/>
+                    <text x="439" y="7" fill="#d1fae5" font-size="10.5">Descente Crançot &amp; retour</text>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- CARTE SVG CASCADES DU HÉRISSON -->
+              <div id="route-svg-herisson" class="hidden rounded-2xl overflow-hidden border border-emerald-500/20 bg-[#09110e]">
+                <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto block select-none">
+                  <defs>
+                    <linearGradient id="bgGradHerisson" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#0d1b15"/>
+                      <stop offset="100%" stop-color="#070d0a"/>
+                    </linearGradient>
+                    <marker id="arrowHerisson" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+                    </marker>
+                  </defs>
+
+                  <rect width="760" height="440" fill="url(#bgGradHerisson)"/>
+
+                  <!-- Grille topographique légère -->
+                  <g stroke="#34d399" stroke-opacity="0.06" stroke-width="1">
+                    <line x1="0" y1="88" x2="760" y2="88"/>
+                    <line x1="0" y1="176" x2="760" y2="176"/>
+                    <line x1="0" y1="264" x2="760" y2="264"/>
+                    <line x1="0" y1="352" x2="760" y2="352"/>
+                    <line x1="152" y1="0" x2="152" y2="440"/>
+                    <line x1="304" y1="0" x2="304" y2="440"/>
+                    <line x1="456" y1="0" x2="456" y2="440"/>
+                    <line x1="608" y1="0" x2="608" y2="440"/>
+                  </g>
+
+                  <!-- Titre & infos -->
+                  <text x="28" y="38" fill="#ffffff" font-size="18" font-weight="800">Vallée des Cascades du Hérisson</text>
+                  <text x="28" y="58" fill="#34d399" font-size="12" font-weight="600">7,5 km A/R • +250 m D+ • ~2h45 • Niveau Facile</text>
+
+                  <!-- Boussole Nord -->
+                  <g transform="translate(705, 48)">
+                    <circle cx="0" cy="0" r="18" fill="#0f211a" stroke="#34d399" stroke-opacity="0.4" stroke-width="1.5"/>
+                    <polygon points="0,-11 4,3 0,0 -4,3" fill="#34d399"/>
+                    <text x="0" y="13" text-anchor="middle" fill="#9ca3af" font-size="8" font-weight="700">N</text>
+                  </g>
+
+                  <!-- Relief de la vallée -->
+                  <path d="M 75,325 Q 250,260 420,205 T 690,115" fill="none" stroke="#1f3d30" stroke-width="26" stroke-linecap="round" opacity="0.5"/>
+                  <text x="415" y="155" text-anchor="middle" fill="#34d399" opacity="0.22" font-size="14" font-weight="800" letter-spacing="4">VALLÉE DU HÉRISSON</text>
+
+                  <!-- Torrent du Hérisson -->
+                  <path d="M 675,112 Q 520,165 380,215 T 95,315" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="4" stroke-dasharray="6 4"/>
+                  <text x="275" y="292" fill="#38bdf8" opacity="0.65" font-size="10" font-style="italic">Torrent du Hérisson (7 cascades)</text>
+
+                  <!-- TRACÉ ALLER (Montée le long des cascades) -->
+                  <path d="M 105,310 L 210,272 L 325,232 L 450,188 L 560,150 L 665,115"
+                        fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arrowHerisson)"/>
+
+                  <!-- TRACÉ RETOUR (Même sentier en descente) -->
+                  <path d="M 665,127 L 560,162 L 450,200 L 325,244 L 210,284 L 105,322"
+                        fill="none" stroke="#fbbf24" stroke-width="2.8" stroke-dasharray="6 5" stroke-linecap="round" marker-end="url(#arrowHerisson)"/>
+
+                  <!-- POINTS D'INTÉRÊT -->
+                  <g transform="translate(105, 315)">
+                    <circle cx="0" cy="0" r="8" fill="#10b981" stroke="#ffffff" stroke-width="2"/>
+                    <text x="0" y="-15" text-anchor="start" fill="#ffffff" font-size="11" font-weight="800">1. Maison des Cascades</text>
+                    <text x="0" y="22" text-anchor="start" fill="#a7f3d0" font-size="9.5">(Départ / Arrivée • 520 m)</text>
+                  </g>
+
+                  <g transform="translate(210, 272)">
+                    <circle cx="0" cy="0" r="7" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+                    <text x="-8" y="-14" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">2. L'Éventail (65 m)</text>
+                  </g>
+
+                  <g transform="translate(325, 232)">
+                    <circle cx="0" cy="0" r="7" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+                    <text x="-6" y="-14" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">3. Le Grand Saut (60 m)</text>
+                  </g>
+
+                  <g transform="translate(450, 188)">
+                    <circle cx="0" cy="0" r="7" fill="#fbbf24" stroke="#ffffff" stroke-width="2"/>
+                    <text x="-6" y="-14" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="700">4. Gour Bleu &amp; Château Garnier</text>
+                  </g>
+
+                  <g transform="translate(560, 150)">
+                    <circle cx="0" cy="0" r="7" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+                    <text x="-4" y="-14" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">5. Saut de la Forge</text>
+                  </g>
+
+                  <g transform="translate(665, 115)">
+                    <circle cx="0" cy="0" r="8" fill="#f87171" stroke="#ffffff" stroke-width="2"/>
+                    <text x="0" y="-15" text-anchor="end" fill="#fecaca" font-size="11" font-weight="800">6. Saut Girard (770 m)</text>
+                    <text x="0" y="24" text-anchor="end" fill="#fde68a" font-size="9.5">(Pique-nique &amp; demi-tour)</text>
+                  </g>
+
+                  <!-- Légende bas -->
+                  <g transform="translate(28, 392)">
+                    <rect x="0" y="-14" width="704" height="34" rx="8" fill="#0d1a14" stroke="#34d399" stroke-opacity="0.2"/>
+                    <line x1="16" y1="3" x2="42" y2="3" stroke="#34d399" stroke-width="3"/>
+                    <text x="50" y="7" fill="#d1fae5" font-size="10.5">Montée le long des 7 cascades</text>
+
+                    <line x1="255" y1="3" x2="281" y2="3" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6 4"/>
+                    <text x="289" y="7" fill="#fde68a" font-size="10.5">Descente retour par le sentier</text>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- 5 ÉTAPES DE L'ITINÉRAIRE -->
+              <ol id="route-steps-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm">
+                <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                  <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
+                  <div class="text-gray-300"><strong class="text-white">Parking des Grottes (360 m) :</strong> fond de la reculée le long du Dard jusqu’à la <strong class="text-sky-300">Cascade des Tufs</strong> (5 min).</div>
+                </li>
+                <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                  <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
+                  <div class="text-gray-300"><strong class="text-white">Montée vers Sermu (530 m) :</strong> escaliers et sentier balisé GR 59 à gauche de la cascade jusqu’au plateau.</div>
+                </li>
+                <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                  <span class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
+                  <div class="text-gray-300"><strong class="text-white">Belvédères &amp; Croix de Suchot :</strong> vue plongeante sur le cirque et l’abbaye — spot idéal pour le pique-nique.</div>
+                </li>
+                <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                  <span class="w-6 h-6 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 font-extrabold text-xs flex items-center justify-center shrink-0">4</span>
+                  <div class="text-gray-300"><strong class="text-white">Échelles de Crançot (320 m) :</strong> sentier en lacets aménagé dans la falaise pour redescendre dans la vallée.</div>
+                </li>
+                <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start sm:col-span-2 lg:col-span-2">
+                  <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
+                  <div class="text-gray-300"><strong class="text-white">Abbaye impériale &amp; retour (360 m) :</strong> traversée du village de Baume-les-Messieurs, passage devant l’abbaye et remontée tranquille le long de la rivière jusqu’au parking des Grottes.</div>
+                </li>
+              </ol>
+            </div>
+
+            <!-- TA PARTICIPATION (SANS SAC À DOS) -->
             <div class="glass rounded-2xl p-5 sm:p-6 border-emerald-500/30">
               <h3 class="text-base sm:text-lg font-bold text-white mb-4 flex items-center gap-2">
                 <span>🙋‍♂️</span> Ta participation
               </h3>
 
-              <div class="grid grid-cols-3 gap-2.5 mb-5">
+              <div class="grid grid-cols-3 gap-2.5 mb-4">
                 <button type="button" onclick="setMyStatus('yes')" id="btn-status-yes" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-emerald-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
                   <span>✅</span> <span>Je viens !</span>
                 </button>
@@ -315,49 +580,48 @@
                 </button>
               </div>
 
-              <form onsubmit="saveMyResponse(event)" class="space-y-3">
-                <div>
-                  <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
-                    🎒 Qu'est-ce que tu ramènes pour le groupe ?
-                  </label>
-                  <div class="flex flex-col sm:flex-row gap-2.5">
-                    <input type="text" id="my-items" placeholder="Ex: 2L d'eau, saucisson, enceinte JBL, trousse de secours..." class="flex-1 px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:outline-none focus:border-emerald-400" />
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition shrink-0">
-                      Enregistrer
-                    </button>
-                  </div>
-                </div>
-                <p id="save-feedback" class="text-xs text-emerald-400 hidden">✅ Ta réponse a bien été mise à jour !</p>
-              </form>
+              <div class="flex flex-wrap items-center gap-3">
+                <button type="button" onclick="saveMyResponse()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition">
+                  Enregistrer ma réponse
+                </button>
+                <p id="save-feedback" class="text-xs text-emerald-400 font-semibold hidden">✅ Ta réponse a bien été mise à jour !</p>
+              </div>
             </div>
 
-            <div class="grid md:grid-cols-2 gap-6">
-              <div class="glass rounded-2xl p-5 sm:p-6">
-                <div class="flex items-center justify-between mb-4">
-                  <h3 class="text-base font-bold text-white">👥 L'équipe (<span id="count-yes">0</span> chauds)</h3>
-                  <span id="count-maybe" class="text-xs text-amber-400 font-semibold"></span>
+            <!-- 3 CASES BASIQUES ÉPURÉES : L'ÉQUIPE / EN ATTENTE / ABSENTS -->
+            <div class="grid md:grid-cols-3 gap-5">
+              <!-- Case 1 : L'équipe -->
+              <div class="glass rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h3 class="text-base font-bold text-white">✅ L'équipe (<span id="count-yes">0</span>)</h3>
                 </div>
-                <div id="participants-list" class="space-y-2.5">
+                <div id="participants-list" class="space-y-2">
                   <p class="text-sm text-gray-500 italic">Personne n'a encore répondu.</p>
                 </div>
               </div>
 
-              <div class="space-y-6">
-                <div class="glass rounded-2xl p-5 sm:p-6">
-                  <h3 class="text-base font-bold text-white mb-4">🎒 Sac à dos commun (qui prend quoi)</h3>
-                  <div id="items-list" class="space-y-2">
-                    <p class="text-sm text-gray-500 italic">Rien d'annoncé pour l'instant.</p>
-                  </div>
+              <!-- Case 2 : En attente -->
+              <div class="glass rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h3 class="text-base font-bold text-amber-300">⏳ En attente (<span id="count-pending">0</span>)</h3>
+                  <span id="count-maybe" class="text-xs text-amber-400 font-semibold"></span>
                 </div>
+                <div id="pending-list" class="space-y-2">
+                  <p class="text-sm text-gray-500 italic">Aucun membre en attente.</p>
+                </div>
+              </div>
 
-                <div class="glass rounded-2xl p-5">
-                  <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">❌ Absents (<span id="count-no">0</span>)</h3>
-                  <div id="absents-list" class="flex flex-wrap gap-2">
-                    <span class="text-xs text-gray-500 italic">Aucun absent déclaré.</span>
-                  </div>
+              <!-- Case 3 : Absents -->
+              <div class="glass rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h3 class="text-base font-bold text-white">❌ Absents (<span id="count-no">0</span>)</h3>
+                </div>
+                <div id="absents-list" class="space-y-2">
+                  <p class="text-sm text-gray-500 italic">Aucun absent déclaré.</p>
                 </div>
               </div>
             </div>
+
           </div>
 
         </div>
@@ -392,29 +656,37 @@
           <label class="block text-xs text-gray-400 font-semibold mb-1">Nom de la rando *</label>
           <input type="text" id="form-title" required placeholder="Ex: Boucle des Cascades du Hérisson" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
         </div>
+        <div>
+          <label class="block text-xs text-gray-400 font-semibold mb-1">Catégorie / Niveau</label>
+          <select id="form-level" class="w-full px-3.5 py-2 rounded-xl bg-black/70 border border-white/10 text-white">
+            <option value="Débutant">🟢 Débutant</option>
+            <option value="Intermédiaire">🟠 Intermédiaire</option>
+            <option value="Confirmé">🔴 Confirmé</option>
+          </select>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-gray-400 font-semibold mb-1">Date & heure *</label>
-            <input type="text" id="form-date" required placeholder="Ex: Dimanche 14 • 08h30" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+            <label class="block text-xs text-gray-400 font-semibold mb-1">Date &amp; heure *</label>
+            <input type="text" id="form-date" required placeholder="Ex: Dimanche 18 avril • 09h45" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
           </div>
           <div>
             <label class="block text-xs text-gray-400 font-semibold mb-1">Secteur / Massif *</label>
-            <input type="text" id="form-location" required placeholder="Ex: Jura / Vosges" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+            <input type="text" id="form-location" required placeholder="Ex: Jura" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-gray-400 font-semibold mb-1">Distance</label>
-            <input type="text" id="form-distance" placeholder="Ex: 15 km" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+            <input type="text" id="form-distance" placeholder="Ex: 8,5 km" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
           </div>
           <div>
             <label class="block text-xs text-gray-400 font-semibold mb-1">Dénivelé</label>
-            <input type="text" id="form-elevation" placeholder="Ex: +600 m" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+            <input type="text" id="form-elevation" placeholder="Ex: +280 m" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
           </div>
         </div>
         <div>
           <label class="block text-xs text-gray-400 font-semibold mb-1">Point de rendez-vous</label>
-          <input type="text" id="form-meeting" placeholder="Ex: Parking covoiturage à 8h00" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
+          <input type="text" id="form-meeting" placeholder="Ex: Parking des Grottes de Baume à 9h45" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
         </div>
         <div>
           <label class="block text-xs text-gray-400 font-semibold mb-1">Specs / Description / Conseils</label>
@@ -426,6 +698,32 @@
           <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold">Enregistrer</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODALE GESTION / SUPPRESSION DES COMPTES -->
+  <div id="accounts-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 border border-emerald-500/30 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-lg font-bold text-white">⚙️ Gestion des comptes</h3>
+        <button type="button" onclick="closeAccountsModal()" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-gray-400 mb-4">
+        Supprime un compte pour libérer le profil du membre et lui permettre de recréer un accès.
+      </p>
+
+      <div id="accounts-list-container" class="space-y-2.5"></div>
+
+      <div id="accounts-feedback" class="hidden mt-3 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl"></div>
+
+      <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between gap-2">
+        <button type="button" id="btn-reset-all-accounts" onclick="confirmResetAllAccounts()" class="text-xs text-rose-400 hover:text-rose-300 font-semibold px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition">
+          🗑️ Tout réinitialiser
+        </button>
+        <button type="button" onclick="closeAccountsModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition">
+          Fermer
+        </button>
+      </div>
     </div>
   </div>
 
@@ -541,7 +839,7 @@
             </g>
             <text x="0" y="${labelY}" text-anchor="middle" fill="#f9fafb" font-size="11" font-weight="700"
                   stroke="#050806" stroke-width="3.5" paint-order="stroke">
-              ${c.name}
+              ${escapeHtml(c.name)}
             </text>
           </g>
         `;
@@ -678,7 +976,7 @@
     }
 
     function escapeHtml(str) {
-      return String(str)
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -689,7 +987,7 @@
   </script>
 
   <!-- ======================================================================= -->
-  <!-- 3. NAVIGATION & SUPABASE                                              -->
+  <!-- 3. NAVIGATION & SUPABASE + SORTIE DU 13 MARS 2027                       -->
   <!-- ======================================================================= -->
   <script>
     function switchMainTab(tabName) {
@@ -714,32 +1012,177 @@
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const DEFAULT_HIKE = {
+      id: "baume-13-mars-2027",
+      title: "Cirque de Baume-les-Messieurs & Cascade des Tufs",
+      date_text: "Samedi 13 mars 2027 • 09h45",
+      location: "Baume-les-Messieurs (Jura)",
+      level: "Débutant",
+      distance: "8,5 km",
+      elevation: "+280 m",
+      meeting_point: "Parking des Grottes de Baume (39210 Baume-les-Messieurs) à 9h45 pour un départ à 10h00 pile",
+      description: "Boucle facile idéale pour lancer la saison : passage au pied de la cascade des Tufs (gros débit au printemps), traversée du village et montée sur les belvédères du cirque pour la pause pique-nique. Durée estimée : 2h45 à 3h00 tranquille.\n\nMatériel conseillé : chaussures de rando ou baskets crantées (sentiers humides en mars), 1,5 L d'eau minimum, pique-nique pour le midi, polaire et coupe-vent pour la pause en haut."
+    };
+
+    const HERISSON_HIKE = {
+      id: "herisson-18-avril-2027",
+      title: "Les Cascades du Hérisson (7 cascades)",
+      date_text: "Dimanche 18 avril 2027 • 09h45",
+      location: "Ménétrux-en-Joux / Bonlieu (Jura)",
+      level: "Débutant",
+      distance: "7,5 km",
+      elevation: "+250 m",
+      meeting_point: "Parking de la Maison des Cascades (39130 Ménétrux-en-Joux) à 9h45 pour un départ à 10h00",
+      description: "Randonnée facile et spectaculaire au cœur du printemps quand les 7 cascades sont à plein régime : l'Éventail (65 m), le Grand Saut (60 m), le Gour Bleu, le Saut de la Forge jusqu'au Saut Girard (35 m) où l'on pose le pique-nique avant de redescendre par le même sentier. Durée estimée : 2h45 tranquille.\n\nMatériel conseillé : chaussures de rando imperméables (embruns et dalles humides près des chutes), 1,5 L d'eau, pique-nique, coupe-vent."
+    };
+
+    const BUILTIN_HIKES = [DEFAULT_HIKE, HERISSON_HIKE];
+
     let currentUser = null;
     let authMode = 'login';
-    let hikes = [];
+    let hikes = [...BUILTIN_HIKES];
     let currentHikeId = null;
     let selectedStatus = 'yes';
     let modalMode = 'create';
+    let supabaseTablesReady = true;
+
+    const LOCAL_HIKES_KEY = 'randhommes_local_hikes_v1';
+    const LOCAL_RESPONSES_KEY = 'randhommes_local_responses_v1';
+    const LOCAL_ACCOUNTS_KEY = 'randhommes_local_accounts_v1';
+    const LOCAL_SESSION_KEY = 'randhommes_local_session_v1';
+
+    function usernameToInternalEmail(username) {
+      const slug = String(username || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9._-]/g, '_');
+      return `${slug || 'membre'}@randhommes.app`;
+    }
+
+    function normalizePasswordForSupabase(pwd) {
+      // Supabase exige 6 caractères minimum : on complète en interne si l'utilisateur en met 4 ou 5
+      return pwd.length >= 6 ? pwd : pwd + '_rh27';
+    }
+
+    function getLocalAccounts() {
+      try {
+        const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function saveLocalAccounts(list) {
+      try {
+        localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(list));
+      } catch (_e) {}
+    }
+
+    function getLocalSession() {
+      try {
+        const raw = localStorage.getItem(LOCAL_SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    function saveLocalSession(userObj) {
+      try {
+        if (userObj) localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(userObj));
+        else localStorage.removeItem(LOCAL_SESSION_KEY);
+      } catch (_e) {}
+    }
+
+    function getLocalHikes() {
+      try {
+        const raw = localStorage.getItem(LOCAL_HIKES_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...BUILTIN_HIKES];
+      } catch (_e) {
+        return [...BUILTIN_HIKES];
+      }
+    }
+
+    function ensureBuiltinHikes(list) {
+      const result = [...list];
+      if (!result.some(h => (h.title || '').includes('Baume-les-Messieurs'))) {
+        result.unshift(DEFAULT_HIKE);
+      }
+      if (!result.some(h => (h.title || '').includes('Cascades du Hérisson'))) {
+        const baumeIdx = result.findIndex(h => (h.title || '').includes('Baume-les-Messieurs'));
+        result.splice(baumeIdx >= 0 ? baumeIdx + 1 : 0, 0, HERISSON_HIKE);
+      }
+      return result;
+    }
+
+    function saveLocalHikes(list) {
+      try {
+        localStorage.setItem(LOCAL_HIKES_KEY, JSON.stringify(list));
+      } catch (_e) {}
+    }
+
+    function getLocalResponses(hikeId) {
+      try {
+        const raw = localStorage.getItem(LOCAL_RESPONSES_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        return Array.isArray(map[String(hikeId)]) ? map[String(hikeId)] : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function saveLocalResponse(hikeId, payload) {
+      try {
+        const raw = localStorage.getItem(LOCAL_RESPONSES_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        const key = String(hikeId);
+        const list = Array.isArray(map[key]) ? map[key] : [];
+        // On identifie de manière unique par le membre du groupe (user_name)
+        const idx = list.findIndex(r => (r.user_name || '').toLowerCase() === (payload.user_name || '').toLowerCase());
+        if (idx >= 0) list[idx] = payload;
+        else list.push(payload);
+        map[key] = list;
+        localStorage.setItem(LOCAL_RESPONSES_KEY, JSON.stringify(map));
+        return list;
+      } catch (_e) {
+        return [payload];
+      }
+    }
 
     async function init() {
       const { data: { session } } = await sb.auth.getSession();
       if (session) {
         currentUser = session.user;
         showApp();
+        return;
+      }
+
+      const localSess = getLocalSession();
+      if (localSess) {
+        currentUser = localSess;
+        showApp();
       }
 
       sb.auth.onAuthStateChange((_event, session) => {
-        currentUser = session ? session.user : null;
-        if (currentUser) showApp();
-        else showAuth();
+        if (session) {
+          currentUser = session.user;
+          showApp();
+        } else if (!getLocalSession()) {
+          currentUser = null;
+          showAuth();
+        }
       });
     }
 
     function switchAuthTab(mode) {
       authMode = mode;
       const isSignup = mode === 'signup';
-      document.getElementById('pseudo-field').classList.toggle('hidden', !isSignup);
-      document.getElementById('auth-name').required = isSignup;
+      document.getElementById('member-select-field').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-member').required = isSignup;
       document.getElementById('auth-submit-btn').textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
       document.getElementById('tab-login').className = !isSignup
         ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-emerald-500 text-black transition'
@@ -748,39 +1191,290 @@
         ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-emerald-500 text-black transition'
         : 'flex-1 py-2 text-sm font-semibold rounded-lg text-gray-400 hover:text-white transition';
       document.getElementById('auth-error').classList.add('hidden');
+      if (isSignup) refreshAvailableMembersSelect();
+    }
+
+    function refreshAvailableMembersSelect() {
+      const selectEl = document.getElementById('auth-member');
+      if (!selectEl) return;
+      const accounts = getLocalAccounts();
+      const takenMembers = new Set(accounts.map(a => (a.member_name || '').toLowerCase()));
+      const currentVal = selectEl.value;
+
+      selectEl.innerHTML = `<option value="">-- Sélectionne ton profil Rand'Hommes --</option>` +
+        climbers.map(c => {
+          const isTaken = takenMembers.has(c.name.toLowerCase());
+          return `<option value="${escapeHtml(c.name)}" ${isTaken ? 'disabled' : ''}>
+            ${escapeHtml(c.name)}${isTaken ? ' (Compte déjà créé)' : ''}
+          </option>`;
+        }).join('');
+
+      if (currentVal && !takenMembers.has(currentVal.toLowerCase())) {
+        selectEl.value = currentVal;
+      }
     }
 
     async function handleAuth(e) {
       e.preventDefault();
-      const email = document.getElementById('auth-email').value.trim();
+      const username = document.getElementById('auth-username').value.trim();
       const password = document.getElementById('auth-password').value;
-      const name = document.getElementById('auth-name').value.trim();
+      const selectedMember = document.getElementById('auth-member').value;
       const errEl = document.getElementById('auth-error');
       errEl.classList.add('hidden');
 
-      let res;
-      if (authMode === 'signup') {
-        res = await sb.auth.signUp({
-          email,
-          password,
-          options: { data: { display_name: name || email.split('@')[0] } }
-        });
-      } else {
-        res = await sb.auth.signInWithPassword({ email, password });
+      if (!username) {
+        errEl.textContent = "Choisis un nom d'utilisateur.";
+        errEl.classList.remove('hidden');
+        return;
       }
 
-      if (res.error) {
-        errEl.textContent = res.error.message;
+      if (authMode === 'signup' && !selectedMember) {
+        errEl.textContent = "Sélectionne qui tu es dans le groupe avant de créer ton compte.";
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const internalEmail = usernameToInternalEmail(username);
+      const sbPassword = normalizePasswordForSupabase(password);
+
+      if (authMode === 'signup') {
+        const accounts = getLocalAccounts();
+
+        // Vérifie que ce membre du groupe n'a pas déjà créé un compte
+        const memberAlreadyTaken = accounts.some(
+          a => (a.member_name || '').toLowerCase() === selectedMember.toLowerCase()
+        );
+        if (memberAlreadyTaken) {
+          errEl.textContent = `Un compte existe déjà pour ${selectedMember}. Passe sur l'onglet Connexion !`;
+          errEl.classList.remove('hidden');
+          refreshAvailableMembersSelect();
+          return;
+        }
+
+        // Vérifie que ce nom d'utilisateur n'est pas déjà pris par un autre compte actif
+        const usernameTaken = accounts.some(
+          a => (a.username || '').toLowerCase() === username.toLowerCase()
+        );
+        if (usernameTaken) {
+          errEl.textContent = "Ce nom d'utilisateur est déjà utilisé, choisis-en un autre.";
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        // Création / synchronisation silencieuse côté Supabase Auth (sans bloquer si un ancien test existe)
+        let sbUser = null;
+        try {
+          const res = await sb.auth.signUp({
+            email: internalEmail,
+            password: sbPassword,
+            options: {
+              data: {
+                member_name: selectedMember,
+                login_username: username
+              }
+            }
+          });
+          if (res.data?.user && !res.error) {
+            sbUser = res.data.user;
+          }
+        } catch (_e) {}
+
+        const newAcc = {
+          id: sbUser?.id || ('member-' + selectedMember.toLowerCase().replace(/\s+/g, '-')),
+          username: username,
+          password: password,
+          member_name: selectedMember,
+          user_metadata: { member_name: selectedMember, login_username: username }
+        };
+        accounts.push(newAcc);
+        saveLocalAccounts(accounts);
+        refreshAvailableMembersSelect();
+
+        currentUser = newAcc;
+        saveLocalSession(newAcc);
+
+        await showApp();
+        switchMainTab('presentation');
+      } else {
+        // Priorité aux comptes actifs gérés dans l'application
+        const accounts = getLocalAccounts();
+        const found = accounts.find(
+          a => a.username.toLowerCase() === username.toLowerCase() && a.password === password
+        );
+
+        if (found) {
+          currentUser = found;
+          saveLocalSession(found);
+          showApp();
+          return;
+        }
+
+        // Fallback Supabase Auth uniquement si aucun compte local ne correspond
+        const res = await sb.auth.signInWithPassword({
+          email: internalEmail,
+          password: sbPassword
+        });
+
+        if (!res.error && res.data?.user) {
+          const memberName = res.data.user.user_metadata?.member_name || 'Titus';
+          const syncedAcc = {
+            id: res.data.user.id,
+            username: username,
+            password: password,
+            member_name: memberName,
+            user_metadata: { member_name: memberName, login_username: username }
+          };
+          accounts.push(syncedAcc);
+          saveLocalAccounts(accounts);
+          currentUser = syncedAcc;
+          saveLocalSession(syncedAcc);
+          showApp();
+          return;
+        }
+
+        errEl.textContent = "Nom d'utilisateur ou mot de passe incorrect (crée ton compte si c'est ta première visite).";
         errEl.classList.remove('hidden');
       }
     }
 
     async function logout() {
+      saveLocalSession(null);
+      currentUser = null;
       await sb.auth.signOut();
+      showAuth();
     }
 
-    function getUserName(user) {
-      return user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Randonneur';
+    let pendingDeleteMember = null;
+    let pendingResetAll = false;
+
+    function openAccountsModal() {
+      pendingDeleteMember = null;
+      pendingResetAll = false;
+      const fb = document.getElementById('accounts-feedback');
+      if (fb) fb.classList.add('hidden');
+      renderAccountsModalList();
+      document.getElementById('accounts-modal').classList.remove('hidden');
+    }
+
+    function closeAccountsModal() {
+      document.getElementById('accounts-modal').classList.add('hidden');
+      refreshAvailableMembersSelect();
+    }
+
+    function renderAccountsModalList() {
+      const container = document.getElementById('accounts-list-container');
+      const resetBtn = document.getElementById('btn-reset-all-accounts');
+      if (!container) return;
+
+      const accounts = getLocalAccounts();
+      if (resetBtn) {
+        resetBtn.textContent = pendingResetAll ? '⚠️ Confirmer tout supprimer' : '🗑️ Tout réinitialiser';
+      }
+
+      if (accounts.length === 0) {
+        container.innerHTML = `
+          <div class="bg-black/40 border border-white/5 rounded-xl p-4 text-center text-xs text-gray-400">
+            Aucun compte enregistré pour le moment. Tous les profils sont libres.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = accounts.map(acc => {
+        const isConfirming = pendingDeleteMember === acc.member_name;
+        const isCurrent = currentUser && getMemberName(currentUser).toLowerCase() === (acc.member_name || '').toLowerCase();
+
+        return `
+          <div class="flex items-center justify-between gap-3 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-white">${escapeHtml(acc.member_name)}</span>
+                ${isCurrent ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Toi</span>' : ''}
+              </div>
+              <p class="text-xs text-gray-400">Pseudo : <span class="text-gray-200">${escapeHtml(acc.username)}</span></p>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              ${isConfirming ? `
+                <button type="button" onclick="deleteAccountByMember('${escapeHtml(acc.member_name)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition">
+                  Confirmer
+                </button>
+                <button type="button" onclick="cancelDeleteAccount()" class="px-2 py-1.5 rounded-lg bg-white/10 text-gray-300 text-xs font-semibold">
+                  Annuler
+                </button>
+              ` : `
+                <button type="button" onclick="askDeleteAccount('${escapeHtml(acc.member_name)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
+                  Supprimer
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function askDeleteAccount(memberName) {
+      pendingDeleteMember = memberName;
+      pendingResetAll = false;
+      renderAccountsModalList();
+    }
+
+    function cancelDeleteAccount() {
+      pendingDeleteMember = null;
+      renderAccountsModalList();
+    }
+
+    async function deleteAccountByMember(memberName) {
+      const accounts = getLocalAccounts();
+      const updated = accounts.filter(a => (a.member_name || '').toLowerCase() !== memberName.toLowerCase());
+      saveLocalAccounts(updated);
+      pendingDeleteMember = null;
+
+      const fb = document.getElementById('accounts-feedback');
+      if (fb) {
+        fb.textContent = `✅ Le compte de ${memberName} a été supprimé. Le profil est de nouveau disponible.`;
+        fb.classList.remove('hidden');
+      }
+
+      // Si on vient de supprimer le compte actuellement connecté, on déconnecte proprement
+      if (currentUser && getMemberName(currentUser).toLowerCase() === memberName.toLowerCase()) {
+        await logout();
+      }
+
+      refreshAvailableMembersSelect();
+      renderAccountsModalList();
+    }
+
+    async function confirmResetAllAccounts() {
+      if (!pendingResetAll) {
+        pendingResetAll = true;
+        pendingDeleteMember = null;
+        renderAccountsModalList();
+        return;
+      }
+
+      saveLocalAccounts([]);
+      pendingResetAll = false;
+
+      const fb = document.getElementById('accounts-feedback');
+      if (fb) {
+        fb.textContent = '✅ Tous les comptes ont été réinitialisés.';
+        fb.classList.remove('hidden');
+      }
+
+      if (currentUser) {
+        await logout();
+      }
+
+      refreshAvailableMembersSelect();
+      renderAccountsModalList();
+    }
+
+    function getMemberName(user) {
+      return user?.user_metadata?.member_name || user?.member_name || user?.user_metadata?.display_name || 'Titus';
+    }
+
+    function getLoginUsername(user) {
+      return user?.user_metadata?.login_username || user?.username || getMemberName(user);
     }
 
     function showAuth() {
@@ -795,37 +1489,58 @@
       document.getElementById('app-section').classList.remove('hidden');
       document.getElementById('user-header').classList.remove('hidden');
       document.getElementById('header-login-btn').classList.add('hidden');
-      document.getElementById('user-badge').textContent = '🥾 ' + getUserName(currentUser);
+
+      const member = getMemberName(currentUser);
+      const loginName = getLoginUsername(currentUser);
+      const badgeLabel = loginName.toLowerCase() !== member.toLowerCase()
+        ? `🥾 ${member} (${loginName})`
+        : `🥾 ${member}`;
+      document.getElementById('user-badge').textContent = badgeLabel;
       await loadHikes();
     }
 
     async function loadHikes() {
       const { data, error } = await sb.from('hikes').select('*').order('id', { ascending: false });
-      if (error) return console.error(error);
-      hikes = data || [];
+      if (error) {
+        // Fallback silencieux si la table public.hikes n'existe pas encore (PGRST205)
+        supabaseTablesReady = false;
+        hikes = ensureBuiltinHikes(getLocalHikes());
+        saveLocalHikes(hikes);
+        renderPlanningGrid();
+        return;
+      }
+
+      supabaseTablesReady = true;
+      const dbHikes = data || [];
+      hikes = ensureBuiltinHikes(dbHikes);
       renderPlanningGrid();
     }
 
     function renderPlanningGrid() {
       const grid = document.getElementById('planning-cards-grid');
-      if (hikes.length === 0) {
-        grid.innerHTML = `
-          <div class="sm:col-span-2 glass rounded-2xl p-8 text-center">
-            <p class="text-gray-400 text-sm mb-4">Aucune randonnée programmée pour l'instant.</p>
-            <button onclick="openHikeModal('create')" class="px-4 py-2 rounded-xl bg-emerald-500 text-black font-bold text-sm">
-              + Créer la première sortie
-            </button>
-          </div>`;
-        return;
-      }
+      const unlockedCardsHtml = hikes.map(h => {
+        const levelLabel = h.level || 'Débutant';
+        const levelBadgeClass =
+          levelLabel === 'Intermédiaire'
+            ? 'bg-amber-500/15 text-amber-300 border-amber-400/30'
+            : levelLabel === 'Confirmé'
+              ? 'bg-rose-500/15 text-rose-300 border-rose-400/30'
+              : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30';
+        const levelDot =
+          levelLabel === 'Intermédiaire' ? '🟠' : levelLabel === 'Confirmé' ? '🔴' : '🟢';
 
-      grid.innerHTML = hikes.map(h => `
-        <button type="button" onclick="openHikeSpecs(${h.id})" class="text-left glass rounded-2xl p-5 border border-white/10 hover:border-emerald-400/50 transition group flex flex-col justify-between">
+        return `
+        <button type="button" onclick="openHikeSpecs('${escapeHtml(String(h.id))}')" class="text-left glass rounded-2xl p-5 border border-white/10 hover:border-emerald-400/50 transition group flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
-                📅 ${escapeHtml(h.date_text)}
-              </span>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+                  📅 ${escapeHtml(h.date_text)}
+                </span>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full border ${levelBadgeClass}">
+                  ${levelDot} ${escapeHtml(levelLabel)}
+                </span>
+              </div>
               <span class="text-xs text-gray-400 group-hover:text-emerald-300 font-semibold transition">
                 Voir les specs →
               </span>
@@ -839,13 +1554,143 @@
             <span class="text-amber-400">⛰️ ${escapeHtml(h.elevation || 'Dénivelé NC')}</span>
           </div>
         </button>
+      `;
+      }).join('');
+
+      // 2 randonnées futures verrouillées (façon Poye dans la boutique) — catégorie Intermédiaire
+      const lockedIntermediateCards = [1, 2].map(() => `
+        <div class="relative rounded-2xl p-5 bg-[#0c0e0d]/90 border border-dashed border-gray-700/80 opacity-80 select-none flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300/85 border border-amber-400/25">
+              🟠 Intermédiaire
+            </span>
+            <span class="px-2 py-0.5 rounded-md bg-gray-800/90 border border-gray-600/50 text-gray-300 text-[10px] font-extrabold uppercase tracking-wider">
+              🔒 Locked
+            </span>
+          </div>
+
+          <div class="my-3 py-4 rounded-xl bg-[#060707]/85 border border-gray-800 flex flex-col items-center justify-center text-center">
+            <div class="w-10 h-10 rounded-full bg-gray-900/95 border border-gray-600/70 flex items-center justify-center shadow-lg">
+              <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </div>
+            <span class="mt-2 text-[11px] font-extrabold uppercase tracking-widest text-gray-400">
+              Sortie à débloquer
+            </span>
+            <span class="mt-0.5 text-[11px] text-gray-500">
+              Date &amp; destination bientôt révélées
+            </span>
+          </div>
+
+          <div class="mt-2 pt-3 border-t border-gray-800/80 flex items-center justify-between text-xs font-bold text-gray-500">
+            <span>📏 ??? km</span>
+            <span>⛰️ +??? m</span>
+            <span class="uppercase tracking-wider text-[10px] px-2 py-0.5 rounded bg-gray-900 border border-gray-700/80 text-gray-400">
+              🔒 Coming later
+            </span>
+          </div>
+        </div>
       `).join('');
+
+      // CARTE SPÉCIALE "FINAL BOSS" PLEINE LARGEUR : BIVOUAC 2 JOURS
+      const finalBossBivouacCard = `
+        <div class="sm:col-span-2 relative rounded-2xl p-6 sm:p-8 bg-gradient-to-br from-[#190c10] via-[#0d0a0c] to-[#171108] border-2 border-rose-500/40 shadow-[0_0_40px_rgba(244,63,94,0.14)] select-none overflow-hidden">
+          <div class="absolute inset-0 opacity-20 pointer-events-none"
+               style="background-image: radial-gradient(#fb7185 1px, transparent 1px); background-size: 28px 28px;">
+          </div>
+
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40">
+                👑 FINAL BOSS • EXPÉDITION 2 JOURS
+              </span>
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                🔥 Niveau Épique
+              </span>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-black/70 border border-rose-500/35 text-rose-300 text-[11px] font-extrabold uppercase tracking-wider">
+              🔒 Boss Verrouillé
+            </span>
+          </div>
+
+          <div class="relative z-10 my-2 p-5 sm:p-6 rounded-2xl bg-black/55 border border-rose-500/20 flex flex-col sm:flex-row items-center justify-between gap-5">
+            <div class="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500/25 to-amber-500/20 border border-rose-400/45 flex items-center justify-center text-3xl shadow-lg shrink-0">
+                ⛺
+              </div>
+              <div>
+                <p class="text-[11px] font-extrabold uppercase tracking-[0.22em] text-rose-400">
+                  Épreuve Ultime de la Saison
+                </p>
+                <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5">
+                  BIVOUAC <span class="text-rose-400">• 2 JOURS</span>
+                </h3>
+                <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                  1 nuit sous tente en pleine nature • Massif &amp; date tenus secrets jusqu’au déblocage
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-center sm:items-end gap-2 shrink-0">
+              <div class="w-11 h-11 rounded-full bg-gray-950/90 border border-rose-400/40 flex items-center justify-center shadow-inner">
+                <svg class="w-5 h-5 text-rose-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </div>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-rose-300/90">
+                À débloquer après les sorties intermédiaires
+              </span>
+            </div>
+          </div>
+
+          <div class="relative z-10 mt-4 pt-3.5 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-gray-400">
+            <div class="flex flex-wrap items-center gap-4">
+              <span>🗓️ 2 Jours / 1 Nuit</span>
+              <span>📏 ??? km</span>
+              <span>⛰️ +??? m D+</span>
+            </div>
+            <span class="uppercase tracking-wider text-[11px] px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-400/35 text-rose-200 font-extrabold">
+              🔒 Final Boss • Coming later
+            </span>
+          </div>
+        </div>
+      `;
+
+      grid.innerHTML = unlockedCardsHtml + lockedIntermediateCards + finalBossBivouacCard;
+    }
+
+    async function ensureHikeInDb(hike) {
+      if (!supabaseTablesReady || typeof hike.id === 'number') return hike.id;
+      const payload = {
+        title: hike.title,
+        date_text: hike.date_text,
+        location: hike.location,
+        distance: hike.distance,
+        elevation: hike.elevation,
+        meeting_point: hike.meeting_point,
+        description: hike.description
+      };
+      const { data, error } = await sb.from('hikes').insert(payload).select();
+      if (error) {
+        supabaseTablesReady = false;
+        return hike.id;
+      }
+      if (data && data[0]) {
+        const idx = hikes.findIndex(item => item.id === hike.id);
+        if (idx >= 0) hikes[idx] = data[0];
+        return data[0].id;
+      }
+      return hike.id;
     }
 
     async function openHikeSpecs(id) {
-      currentHikeId = Number(id);
-      const hike = hikes.find(h => h.id == currentHikeId);
+      let hike = hikes.find(h => String(h.id) === String(id));
       if (!hike) return;
+
+      const resolvedId = await ensureHikeInDb(hike);
+      currentHikeId = resolvedId;
+      hike = hikes.find(h => String(h.id) === String(currentHikeId)) || hike;
 
       document.getElementById('planning-list-view').classList.add('hidden');
       document.getElementById('planning-detail-view').classList.remove('hidden');
@@ -857,6 +1702,79 @@
       document.getElementById('hike-elevation').textContent = hike.elevation || '-';
       document.getElementById('hike-meeting').textContent = hike.meeting_point || 'À définir ensemble';
       document.getElementById('hike-desc').textContent = hike.description || 'Pas de description supplémentaire.';
+
+      const routeSection = document.getElementById('hike-route-section');
+      const isBaume = (hike.title || '').includes('Baume-les-Messieurs');
+      const isHerisson = (hike.title || '').includes('Cascades du Hérisson');
+
+      if (routeSection) {
+        routeSection.classList.toggle('hidden', !isBaume && !isHerisson);
+        const titleEl = document.getElementById('route-section-title');
+        const gpsEl = document.getElementById('route-gps-badge');
+        const svgBaume = document.getElementById('route-svg-baume');
+        const svgHerisson = document.getElementById('route-svg-herisson');
+        const stepsList = document.getElementById('route-steps-list');
+
+        if (isHerisson) {
+          if (titleEl) titleEl.textContent = '🗺️ Tracé des 7 Cascades (Vallée du Hérisson)';
+          if (gpsEl) gpsEl.textContent = 'GPS : « Les Cascades du Hérisson depuis Val-Dessous »';
+          if (svgBaume) svgBaume.classList.add('hidden');
+          if (svgHerisson) svgHerisson.classList.remove('hidden');
+          if (stepsList) {
+            stepsList.innerHTML = `
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
+                <div class="text-gray-300"><strong class="text-white">Maison des Cascades (520 m) :</strong> départ en remontant le torrent jusqu’à la spectaculaire cascade de <strong class="text-sky-300">l’Éventail (65 m)</strong>.</div>
+              </li>
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
+                <div class="text-gray-300"><strong class="text-white">Le Grand Saut (60 m) :</strong> montée par les lacets aménagés pour admirer la chute verticale et passer derrière le rideau d’eau.</div>
+              </li>
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
+                <div class="text-gray-300"><strong class="text-white">Gour Bleu &amp; Château Garnier :</strong> bassin turquoise, vestiges des anciennes forges et cascade du <strong class="text-sky-300">Saut de la Forge</strong>.</div>
+              </li>
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 font-extrabold text-xs flex items-center justify-center shrink-0">4</span>
+                <div class="text-gray-300"><strong class="text-white">Saut Girard (770 m) :</strong> dernière grande chute (35 m) en haut de la vallée — spot idéal pour la pause pique-nique du midi.</div>
+              </li>
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start sm:col-span-2 lg:col-span-2">
+                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
+                <div class="text-gray-300"><strong class="text-white">Descente &amp; retour (520 m) :</strong> demi-tour tranquille par le même sentier forestier avec de nouveaux points de vue plongeants sur les chutes jusqu’à la Maison des Cascades.</div>
+              </li>
+            `;
+          }
+        } else if (isBaume) {
+          if (titleEl) titleEl.textContent = '🗺️ Tracé de la boucle (Baume-les-Messieurs)';
+          if (gpsEl) gpsEl.textContent = 'GPS : « Les belvédères de Baume-les-Messieurs »';
+          if (svgHerisson) svgHerisson.classList.add('hidden');
+          if (svgBaume) svgBaume.classList.remove('hidden');
+          if (stepsList) {
+            stepsList.innerHTML = `
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
+                <div class="text-gray-300"><strong class="text-white">Parking des Grottes (360 m) :</strong> fond de la reculée le long du Dard jusqu’à la <strong class="text-sky-300">Cascade des Tufs</strong> (5 min).</div>
+              </li>
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
+                <div class="text-gray-300"><strong class="text-white">Montée vers Sermu (530 m) :</strong> escaliers et sentier balisé GR 59 à gauche de la cascade jusqu’au plateau.</div>
+              </li>
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
+                <div class="text-gray-300"><strong class="text-white">Belvédères &amp; Croix de Suchot :</strong> vue plongeante sur le cirque et l’abbaye — spot idéal pour le pique-nique.</div>
+              </li>
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
+                <span class="w-6 h-6 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 font-extrabold text-xs flex items-center justify-center shrink-0">4</span>
+                <div class="text-gray-300"><strong class="text-white">Échelles de Crançot (320 m) :</strong> sentier en lacets aménagé dans la falaise pour redescendre dans la vallée.</div>
+              </li>
+              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start sm:col-span-2 lg:col-span-2">
+                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
+                <div class="text-gray-300"><strong class="text-white">Abbaye impériale &amp; retour (360 m) :</strong> traversée du village de Baume-les-Messieurs, passage devant l’abbaye et remontée tranquille le long de la rivière jusqu’au parking des Grottes.</div>
+              </li>
+            `;
+          }
+        }
+      }
 
       await loadResponses();
     }
@@ -882,91 +1800,148 @@
     }
 
     async function loadResponses() {
-      if (!currentHikeId) return;
-      const { data, error } = await sb.from('responses').select('*').eq('hike_id', currentHikeId);
-      if (error) return console.error(error);
-
-      const responses = data || [];
-      const mine = responses.find(r => r.user_id === currentUser.id);
-      if (mine) {
-        setMyStatus(mine.status);
-        document.getElementById('my-items').value = mine.items || '';
-      } else {
-        setMyStatus('yes');
-        document.getElementById('my-items').value = '';
+      if (!currentHikeId) {
+        renderStatusColumns([]);
+        return;
       }
 
+      const myMemberName = getMemberName(currentUser).toLowerCase();
+
+      if (!supabaseTablesReady || typeof currentHikeId !== 'number') {
+        const localResp = getLocalResponses(currentHikeId);
+        const mine = localResp.find(r => (r.user_name || '').toLowerCase() === myMemberName);
+        setMyStatus(mine ? mine.status : 'yes');
+        renderStatusColumns(localResp);
+        return;
+      }
+
+      const { data, error } = await sb.from('responses').select('*').eq('hike_id', currentHikeId);
+      if (error) {
+        supabaseTablesReady = false;
+        const localResp = getLocalResponses(currentHikeId);
+        const mine = localResp.find(r => (r.user_name || '').toLowerCase() === myMemberName);
+        setMyStatus(mine ? mine.status : 'yes');
+        renderStatusColumns(localResp);
+        return;
+      }
+
+      const responses = data || [];
+      const mine = responses.find(r => (r.user_name || '').toLowerCase() === myMemberName || r.user_id === currentUser.id);
+      setMyStatus(mine ? mine.status : 'yes');
+      renderStatusColumns(responses);
+    }
+
+    function renderStatusColumns(responses) {
       const yesList = responses.filter(r => r.status === 'yes');
       const maybeList = responses.filter(r => r.status === 'maybe');
       const noList = responses.filter(r => r.status === 'no');
 
+      // Les 9 membres de la cordée qui n'ont pas encore répondu + ceux en "Peut-être" -> En attente
+      const allMembers = climbers.map(c => c.name);
+      const respondedNames = new Set(responses.map(r => (r.user_name || '').trim().toLowerCase()));
+      const unansweredList = allMembers.filter(name => !respondedNames.has(name.toLowerCase()));
+      const totalPendingCount = maybeList.length + unansweredList.length;
+
       document.getElementById('count-yes').textContent = yesList.length;
-      document.getElementById('count-maybe').textContent = maybeList.length > 0 ? `+ ${maybeList.length} peut-être` : '';
+      document.getElementById('count-maybe').textContent = maybeList.length > 0 ? `${maybeList.length} peut-être` : '';
+      document.getElementById('count-pending').textContent = totalPendingCount;
       document.getElementById('count-no').textContent = noList.length;
 
+      // Case 1 : L'équipe (uniquement les "Présent")
       const partContainer = document.getElementById('participants-list');
-      const activeList = [...yesList, ...maybeList];
-      if (activeList.length === 0) {
-        partContainer.innerHTML = '<p class="text-sm text-gray-500 italic">Personne n\'a encore répondu.</p>';
+      if (yesList.length === 0) {
+        partContainer.innerHTML = '<p class="text-sm text-gray-500 italic">Personne n\'a encore confirmé.</p>';
       } else {
-        partContainer.innerHTML = activeList.map(r => `
+        partContainer.innerHTML = yesList.map(r => `
           <div class="flex items-center justify-between bg-black/35 border border-white/5 rounded-xl px-3.5 py-2.5">
             <div class="flex items-center gap-2.5">
-              <span>${r.status === 'yes' ? '✅' : '🤔'}</span>
+              <span>✅</span>
               <span class="font-semibold text-sm text-white">${escapeHtml(r.user_name)}</span>
             </div>
-            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${
-              r.status === 'yes' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'
-            }">
-              ${r.status === 'yes' ? 'Présent' : 'Peut-être'}
+            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-400">
+              Présent
             </span>
           </div>
         `).join('');
       }
 
-      const itemsContainer = document.getElementById('items-list');
-      const withItems = responses.filter(r => r.status !== 'no' && r.items && r.items.trim() !== '');
-      if (withItems.length === 0) {
-        itemsContainer.innerHTML = '<p class="text-sm text-gray-500 italic">Rien d\'annoncé pour l\'instant.</p>';
+      // Case 2 : En attente ("Peut-être" + sans réponse)
+      const pendingContainer = document.getElementById('pending-list');
+      if (totalPendingCount === 0) {
+        pendingContainer.innerHTML = '<p class="text-sm text-gray-500 italic">Aucun membre en attente.</p>';
       } else {
-        itemsContainer.innerHTML = withItems.map(r => `
-          <div class="bg-black/35 border border-white/5 rounded-xl px-3.5 py-2.5 text-sm">
-            <span class="font-bold text-emerald-400">${escapeHtml(r.user_name)} :</span>
-            <span class="text-gray-200">${escapeHtml(r.items)}</span>
+        const maybeHtml = maybeList.map(r => `
+          <div class="flex items-center justify-between bg-amber-500/10 border border-amber-400/25 rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2.5">
+              <span>🤔</span>
+              <span class="font-semibold text-sm text-white">${escapeHtml(r.user_name)}</span>
+            </div>
+            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-500/20 text-amber-300">
+              Peut-être
+            </span>
           </div>
         `).join('');
+
+        const unansweredHtml = unansweredList.map(name => `
+          <div class="flex items-center justify-between bg-black/35 border border-amber-500/15 rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2.5">
+              <span>⏳</span>
+              <span class="font-semibold text-sm text-gray-200">${escapeHtml(name)}</span>
+            </div>
+            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-500/10 text-amber-300">
+              En attente
+            </span>
+          </div>
+        `).join('');
+
+        pendingContainer.innerHTML = maybeHtml + unansweredHtml;
       }
 
+      // Case 3 : Absents
       const absContainer = document.getElementById('absents-list');
       if (noList.length === 0) {
-        absContainer.innerHTML = '<span class="text-xs text-gray-500 italic">Aucun absent déclaré.</span>';
+        absContainer.innerHTML = '<p class="text-sm text-gray-500 italic">Aucun absent déclaré.</p>';
       } else {
         absContainer.innerHTML = noList.map(r => `
-          <span class="text-xs bg-rose-500/10 border border-rose-500/20 text-rose-300 px-3 py-1 rounded-full">
-            ${escapeHtml(r.user_name)}
-          </span>
+          <div class="flex items-center justify-between bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2.5">
+              <span>❌</span>
+              <span class="font-semibold text-sm text-rose-200">${escapeHtml(r.user_name)}</span>
+            </div>
+            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-rose-500/15 text-rose-300">
+              Absent
+            </span>
+          </div>
         `).join('');
       }
     }
 
-    async function saveMyResponse(e) {
-      e.preventDefault();
+    async function saveMyResponse() {
       if (!currentHikeId || !currentUser) return;
 
-      const items = document.getElementById('my-items').value.trim();
+      const memberName = getMemberName(currentUser);
       const payload = {
         hike_id: currentHikeId,
-        user_id: currentUser.id,
-        user_name: getUserName(currentUser),
+        user_id: currentUser.id || ('member-' + memberName.toLowerCase().replace(/\s+/g, '-')),
+        user_name: memberName,
         status: selectedStatus,
-        items: items,
+        items: '',
         updated_at: new Date().toISOString()
       };
 
+      if (!supabaseTablesReady || typeof currentHikeId !== 'number') {
+        saveLocalResponse(currentHikeId, payload);
+        const fb = document.getElementById('save-feedback');
+        fb.classList.remove('hidden');
+        setTimeout(() => fb.classList.add('hidden'), 3000);
+        await loadResponses();
+        return;
+      }
+
       const { error } = await sb.from('responses').upsert(payload, { onConflict: 'hike_id,user_id' });
       if (error) {
-        alert("Erreur lors de l'enregistrement : " + error.message);
-        return;
+        supabaseTablesReady = false;
+        saveLocalResponse(currentHikeId, payload);
       }
 
       const fb = document.getElementById('save-feedback');
@@ -981,9 +1956,10 @@
       modal.classList.remove('hidden');
 
       if (mode === 'edit' && currentHikeId) {
-        const h = hikes.find(item => item.id == currentHikeId);
+        const h = hikes.find(item => String(item.id) === String(currentHikeId));
         document.getElementById('modal-title').textContent = 'Modifier les specs de la rando';
         document.getElementById('form-title').value = h.title || '';
+        document.getElementById('form-level').value = h.level || 'Débutant';
         document.getElementById('form-date').value = h.date_text || '';
         document.getElementById('form-location').value = h.location || '';
         document.getElementById('form-distance').value = h.distance || '';
@@ -992,6 +1968,7 @@
         document.getElementById('form-desc').value = h.description || '';
       } else {
         document.getElementById('modal-title').textContent = 'Nouvelle randonnée';
+        document.getElementById('form-level').value = 'Débutant';
         ['form-title', 'form-date', 'form-location', 'form-distance', 'form-elevation', 'form-meeting', 'form-desc']
           .forEach(id => document.getElementById(id).value = '');
       }
@@ -1005,6 +1982,7 @@
       e.preventDefault();
       const payload = {
         title: document.getElementById('form-title').value.trim(),
+        level: document.getElementById('form-level').value,
         date_text: document.getElementById('form-date').value.trim(),
         location: document.getElementById('form-location').value.trim(),
         distance: document.getElementById('form-distance').value.trim(),
@@ -1013,15 +1991,40 @@
         description: document.getElementById('form-desc').value.trim()
       };
 
+      if (!supabaseTablesReady) {
+        if (modalMode === 'edit' && currentHikeId) {
+          const idx = hikes.findIndex(item => String(item.id) === String(currentHikeId));
+          if (idx >= 0) hikes[idx] = { ...hikes[idx], ...payload };
+          saveLocalHikes(hikes);
+          closeHikeModal();
+          renderPlanningGrid();
+          openHikeSpecs(currentHikeId);
+        } else {
+          const newHike = { id: 'local-' + Date.now(), ...payload };
+          hikes = [newHike, ...hikes];
+          saveLocalHikes(hikes);
+          closeHikeModal();
+          renderPlanningGrid();
+          openHikeSpecs(newHike.id);
+        }
+        return;
+      }
+
       let res;
-      if (modalMode === 'edit' && currentHikeId) {
+      if (modalMode === 'edit' && typeof currentHikeId === 'number') {
         res = await sb.from('hikes').update(payload).eq('id', currentHikeId).select();
       } else {
         res = await sb.from('hikes').insert(payload).select();
       }
 
       if (res.error) {
-        alert('Erreur : ' + res.error.message);
+        supabaseTablesReady = false;
+        const newHike = { id: 'local-' + Date.now(), ...payload };
+        hikes = [newHike, ...hikes];
+        saveLocalHikes(hikes);
+        closeHikeModal();
+        renderPlanningGrid();
+        openHikeSpecs(newHike.id);
         return;
       }
 
