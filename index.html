@@ -1118,7 +1118,7 @@
         if (!error && Array.isArray(data)) {
           if (warnBanner) warnBanner.classList.add('hidden');
           const localOnly = getLocalAccounts();
-          if (data.length === 0 && localOnly.length > 0) {
+          if (data.length === 0 && localOnly.length > 0 && currentUser) {
             const toSync = localOnly.map(a => ({
               member_name: a.member_name,
               username: a.username,
@@ -1131,6 +1131,23 @@
               saveLocalAccounts(retry.data);
               return retry.data;
             }
+          }
+          remoteAccountsCache = data;
+          saveLocalAccounts(data);
+          return data;
+        }
+        if (warnBanner) {
+          warnBanner.innerHTML = `⚠️ <strong>Synchronisation Supabase en attente :</strong> ${escapeHtml(error?.message || 'table inaccessible')}`;
+          warnBanner.classList.remove('hidden');
+        }
+      } catch (e) {
+        if (warnBanner) {
+          warnBanner.innerHTML = `⚠️ <strong>Synchronisation Supabase en attente :</strong> ${escapeHtml(e?.message || 'erreur réseau')}`;
+          warnBanner.classList.remove('hidden');
+        }
+      }
+      return remoteAccountsCache.length > 0 ? remoteAccountsCache : getLocalAccounts();
+    }
           }
           remoteAccountsCache = data;
           saveLocalAccounts(data);
@@ -1538,335 +1555,8 @@
       document.getElementById('app-section').classList.add('hidden');
       document.getElementById('user-header').classList.add('hidden');
       document.getElementById('header-login-btn').classList.remove('hidden');
-    }
-
-    async function showApp() {
-      document.getElementById('auth-section').classList.add('hidden');
-      document.getElementById('app-section').classList.remove('hidden');
-      document.getElementById('user-header').classList.remove('hidden');
-      document.getElementById('header-login-btn').classList.add('hidden');
-
-      const member = getMemberName(currentUser);
-      const loginName = getLoginUsername(currentUser);
-      const badgeLabel = loginName.toLowerCase() !== member.toLowerCase()
-        ? `🥾 ${member} (${loginName})`
-        : `🥾 ${member}`;
-      document.getElementById('user-badge').textContent = badgeLabel;
-      await loadHikes();
-    }
-
-    async function loadHikes() {
-      const { data, error } = await sb.from('hikes').select('*').order('id', { ascending: false });
-      if (error) {
-        supabaseTablesReady = false;
-        hikes = ensureBuiltinHikes(getLocalHikes());
-        saveLocalHikes(hikes);
-        renderPlanningGrid();
-        return;
-      }
-
-      supabaseTablesReady = true;
-      const dbHikes = data || [];
-      hikes = ensureBuiltinHikes(dbHikes);
-      renderPlanningGrid();
-    }
-
-    function renderPlanningGrid() {
-      const grid = document.getElementById('planning-cards-grid');
-      const unlockedCardsHtml = hikes.map(h => {
-        const levelLabel = h.level || 'Débutant';
-        const levelBadgeClass =
-          levelLabel === 'Intermédiaire'
-            ? 'bg-amber-500/15 text-amber-300 border-amber-400/30'
-            : levelLabel === 'Confirmé'
-              ? 'bg-rose-500/15 text-rose-300 border-rose-400/30'
-              : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30';
-        const levelDot =
-          levelLabel === 'Intermédiaire' ? '🟠' : levelLabel === 'Confirmé' ? '🔴' : '🟢';
-
-        return `
-        <button type="button" onclick="openHikeSpecs('${escapeHtml(String(h.id))}')" class="text-left glass rounded-2xl p-5 border border-white/10 hover:border-emerald-400/50 transition group flex flex-col justify-between">
-          <div>
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
-                  📅 ${escapeHtml(h.date_text)}
-                </span>
-                <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full border ${levelBadgeClass}">
-                  ${levelDot} ${escapeHtml(levelLabel)}
-                </span>
-              </div>
-              <span class="text-xs text-gray-400 group-hover:text-emerald-300 font-semibold transition">
-                Voir les specs →
-              </span>
-            </div>
-            <h3 class="text-lg font-extrabold text-white group-hover:text-emerald-300 transition">${escapeHtml(h.title)}</h3>
-            <p class="text-xs text-gray-400 mt-1">📍 ${escapeHtml(h.location)}</p>
-          </div>
-
-          <div class="mt-4 pt-3 border-t border-white/10 flex items-center gap-4 text-xs font-semibold text-gray-300">
-            <span>📏 ${escapeHtml(h.distance || 'Distance NC')}</span>
-            <span class="text-amber-400">⛰️ ${escapeHtml(h.elevation || 'Dénivelé NC')}</span>
-          </div>
-        </button>
-      `;
-      }).join('');
-
-      const lockedIntermediateCards = [1, 2].map(() => `
-        <div class="relative rounded-2xl p-5 bg-[#0c0e0d]/90 border border-dashed border-gray-700/80 opacity-80 select-none flex flex-col justify-between overflow-hidden">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300/85 border border-amber-400/25">
-              🟠 Intermédiaire
-            </span>
-            <span class="px-2 py-0.5 rounded-md bg-gray-800/90 border border-gray-600/50 text-gray-300 text-[10px] font-extrabold uppercase tracking-wider">
-              🔒 Locked
-            </span>
-          </div>
-
-          <div class="my-3 py-4 rounded-xl bg-[#060707]/85 border border-gray-800 flex flex-col items-center justify-center text-center">
-            <div class="w-10 h-10 rounded-full bg-gray-900/95 border border-gray-600/70 flex items-center justify-center shadow-lg">
-              <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            </div>
-            <span class="mt-2 text-[11px] font-extrabold uppercase tracking-widest text-gray-400">
-              Sortie à débloquer
-            </span>
-            <span class="mt-0.5 text-[11px] text-gray-500">
-              Date &amp; destination bientôt révélées
-            </span>
-          </div>
-
-          <div class="mt-2 pt-3 border-t border-gray-800/80 flex items-center justify-between text-xs font-bold text-gray-500">
-            <span>📏 ??? km</span>
-            <span>⛰️ +??? m</span>
-            <span class="uppercase tracking-wider text-[10px] px-2 py-0.5 rounded bg-gray-900 border border-gray-700/80 text-gray-400">
-              🔒 Coming later
-            </span>
-          </div>
-        </div>
-      `).join('');
-
-      const finalBossBivouacCard = `
-        <div class="sm:col-span-2 relative rounded-2xl p-6 sm:p-8 bg-gradient-to-br from-[#190c10] via-[#0d0a0c] to-[#171108] border-2 border-rose-500/40 shadow-[0_0_40px_rgba(244,63,94,0.14)] select-none overflow-hidden">
-          <div class="absolute inset-0 opacity-20 pointer-events-none"
-               style="background-image: radial-gradient(#fb7185 1px, transparent 1px); background-size: 28px 28px;">
-          </div>
-
-          <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40">
-                👑 FINAL BOSS • EXPÉDITION 2 JOURS
-              </span>
-              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
-                🔥 Niveau Épique
-              </span>
-            </div>
-            <span class="px-2.5 py-1 rounded-lg bg-black/70 border border-rose-500/35 text-rose-300 text-[11px] font-extrabold uppercase tracking-wider">
-              🔒 Boss Verrouillé
-            </span>
-          </div>
-
-          <div class="relative z-10 my-2 p-5 sm:p-6 rounded-2xl bg-black/55 border border-rose-500/20 flex flex-col sm:flex-row items-center justify-between gap-5">
-            <div class="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
-              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500/25 to-amber-500/20 border border-rose-400/45 flex items-center justify-center text-3xl shadow-lg shrink-0">
-                ⛺
-              </div>
-              <div>
-                <p class="text-[11px] font-extrabold uppercase tracking-[0.22em] text-rose-400">
-                  Épreuve Ultime de la Saison
-                </p>
-                <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5">
-                  BIVOUAC <span class="text-rose-400">• 2 JOURS</span>
-                </h3>
-                <p class="text-xs sm:text-sm text-gray-400 mt-1">
-                  1 nuit sous tente en pleine nature • Massif &amp; date tenus secrets jusqu’au déblocage
-                </p>
-              </div>
-            </div>
-
-            <div class="flex flex-col items-center sm:items-end gap-2 shrink-0">
-              <div class="w-11 h-11 rounded-full bg-gray-950/90 border border-rose-400/40 flex items-center justify-center shadow-inner">
-                <svg class="w-5 h-5 text-rose-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-              </div>
-              <span class="text-[10px] font-extrabold uppercase tracking-widest text-rose-300/90">
-                À débloquer après les sorties intermédiaires
-              </span>
-            </div>
-          </div>
-
-          <div class="relative z-10 mt-4 pt-3.5 border-t border-rose-500/20 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-gray-400">
-            <div class="flex flex-wrap items-center gap-4">
-              <span>🗓️ 2 Jours / 1 Nuit</span>
-              <span>📏 ??? km</span>
-              <span>⛰️ +??? m D+</span>
-            </div>
-            <span class="uppercase tracking-wider text-[11px] px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-400/35 text-rose-200 font-extrabold">
-              🔒 Final Boss • Coming later
-            </span>
-          </div>
-        </div>
-      `;
-
-      grid.innerHTML = unlockedCardsHtml + lockedIntermediateCards + finalBossBivouacCard;
-    }
-
-    async function ensureHikeInDb(hike) {
-      if (!supabaseTablesReady || typeof hike.id === 'number') return hike.id;
-      const payload = {
-        title: hike.title,
-        date_text: hike.date_text,
-        location: hike.location,
-        distance: hike.distance,
-        elevation: hike.elevation,
-        meeting_point: hike.meeting_point,
-        description: hike.description
-      };
-      const { data, error } = await sb.from('hikes').insert(payload).select();
-      if (error) {
-        supabaseTablesReady = false;
-        return hike.id;
-      }
-      if (data && data[0]) {
-        const idx = hikes.findIndex(item => item.id === hike.id);
-        if (idx >= 0) hikes[idx] = data[0];
-        return data[0].id;
-      }
-      return hike.id;
-    }
-
-    async function openHikeSpecs(id) {
-      let hike = hikes.find(h => String(h.id) === String(id));
-      if (!hike) return;
-
-      const resolvedId = await ensureHikeInDb(hike);
-      currentHikeId = resolvedId;
-      hike = hikes.find(h => String(h.id) === String(currentHikeId)) || hike;
-
-      document.getElementById('planning-list-view').classList.add('hidden');
-      document.getElementById('planning-detail-view').classList.remove('hidden');
-
-      document.getElementById('hike-date').textContent = '📅 ' + hike.date_text;
-      document.getElementById('hike-title').textContent = hike.title;
-      document.getElementById('hike-location').textContent = '📍 ' + hike.location;
-      document.getElementById('hike-distance').textContent = hike.distance || '-';
-      document.getElementById('hike-elevation').textContent = hike.elevation || '-';
-      document.getElementById('hike-meeting').textContent = hike.meeting_point || 'À définir ensemble';
-      document.getElementById('hike-desc').textContent = hike.description || 'Pas de description supplémentaire.';
-
-      const isBuiltin = String(hike.id) === 'baume-13-mars-2027' || String(hike.id) === 'herisson-18-avril-2027';
-      const delBtn = document.getElementById('btn-delete-hike');
-      if (delBtn) delBtn.classList.toggle('hidden', isBuiltin);
-
-      const routeSection = document.getElementById('hike-route-section');
-      const isBaume = (hike.title || '').includes('Baume-les-Messieurs');
-      const isHerisson = (hike.title || '').includes('Cascades du Hérisson');
-
-      if (routeSection) {
-        routeSection.classList.toggle('hidden', !isBaume && !isHerisson);
-        const titleEl = document.getElementById('route-section-title');
-        const gpsEl = document.getElementById('route-gps-badge');
-        const svgBaume = document.getElementById('route-svg-baume');
-        const svgHerisson = document.getElementById('route-svg-herisson');
-        const stepsList = document.getElementById('route-steps-list');
-
-        if (isHerisson) {
-          if (titleEl) titleEl.textContent = '🗺️ Tracé des 7 Cascades (Vallée du Hérisson)';
-          if (gpsEl) gpsEl.textContent = 'GPS : « Les Cascades du Hérisson depuis Val-Dessous »';
-          if (svgBaume) svgBaume.classList.add('hidden');
-          if (svgHerisson) svgHerisson.classList.remove('hidden');
-          if (stepsList) {
-            stepsList.innerHTML = `
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
-                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
-                <div class="text-gray-300"><strong class="text-white">Maison des Cascades (520 m) :</strong> départ en remontant le torrent jusqu’à la spectaculaire cascade de <strong class="text-sky-300">l’Éventail (65 m)</strong>.</div>
-              </li>
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
-                <span class="w-6 h-6 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
-                <div class="text-gray-300"><strong class="text-white">Le Grand Saut (60 m) :</strong> montée par les lacets aménagés pour admirer la chute verticale et passer derrière le rideau d’eau.</div>
-              </li>
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
-                <span class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
-                <div class="text-gray-300"><strong class="text-white">Gour Bleu &amp; Château Garnier :</strong> bassin turquoise, vestiges des anciennes forges et cascade du <strong class="text-sky-300">Saut de la Forge</strong>.</div>
-              </li>
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
-                <span class="w-6 h-6 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 font-extrabold text-xs flex items-center justify-center shrink-0">4</span>
-                <div class="text-gray-300"><strong class="text-white">Saut Girard (770 m) :</strong> dernière grande chute (35 m) en haut de la vallée — spot idéal pour la pause pique-nique du midi.</div>
-              </li>
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start sm:col-span-2 lg:col-span-2">
-                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
-                <div class="text-gray-300"><strong class="text-white">Descente &amp; retour (520 m) :</strong> demi-tour tranquille par le même sentier forestier avec de nouveaux points de vue plongeants sur les chutes jusqu’à la Maison des Cascades.</div>
-              </li>
-            `;
-          }
-        } else if (isBaume) {
-          if (titleEl) titleEl.textContent = '🗺️ Tracé de la boucle (Baume-les-Messieurs)';
-          if (gpsEl) gpsEl.textContent = 'GPS : « Les belvédères de Baume-les-Messieurs »';
-          if (svgHerisson) svgHerisson.classList.add('hidden');
-          if (svgBaume) svgBaume.classList.remove('hidden');
-          if (stepsList) {
-            stepsList.innerHTML = `
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
-                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
-                <div class="text-gray-300"><strong class="text-white">Parking des Grottes (360 m) :</strong> fond de la reculée le long du Dard jusqu’à la <strong class="text-sky-300">Cascade des Tufs</strong> (5 min).</div>
-              </li>
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
-                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
-                <div class="text-gray-300"><strong class="text-white">Montée vers Sermu (530 m) :</strong> escaliers et sentier balisé GR 59 à gauche de la cascade jusqu’au plateau.</div>
-              </li>
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
-                <span class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
-                <div class="text-gray-300"><strong class="text-white">Belvédères &amp; Croix de Suchot :</strong> vue plongeante sur le cirque et l’abbaye — spot idéal pour le pique-nique.</div>
-              </li>
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start">
-                <span class="w-6 h-6 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 font-extrabold text-xs flex items-center justify-center shrink-0">4</span>
-                <div class="text-gray-300"><strong class="text-white">Échelles de Crançot (320 m) :</strong> sentier en lacets aménagé dans la falaise pour redescendre dans la vallée.</div>
-              </li>
-              <li class="bg-black/35 border border-white/5 rounded-xl p-3.5 flex gap-3 items-start sm:col-span-2 lg:col-span-2">
-                <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
-                <div class="text-gray-300"><strong class="text-white">Abbaye impériale &amp; retour (360 m) :</strong> traversée du village de Baume-les-Messieurs, passage devant l’abbaye et remontée tranquille le long de la rivière jusqu’au parking des Grottes.</div>
-              </li>
-            `;
-          }
-        }
-      }
-
-      await loadResponses();
-    }
-
-    function backToPlanningList() {
-      document.getElementById('planning-detail-view').classList.add('hidden');
-      document.getElementById('planning-list-view').classList.remove('hidden');
-    }
-
-    async function deleteCurrentHike() {
-      if (!currentHikeId) return;
-      if (typeof currentHikeId === 'number') {
-        try {
-          await sb.from('responses').delete().eq('hike_id', currentHikeId);
-          await sb.from('hikes').delete().eq('id', currentHikeId);
-        } catch (_e) {}
-      }
-      hikes = hikes.filter(h => String(h.id) !== String(currentHikeId));
-      saveLocalHikes(hikes);
-      backToPlanningList();
-      renderPlanningGrid();
-    }
-
-    function setMyStatus(status) {
-      selectedStatus = status;
-      const styles = {
-        yes: 'border-emerald-400 bg-emerald-500/20 text-emerald-300',
-        maybe: 'border-amber-400 bg-amber-500/20 text-amber-300',
-        no: 'border-rose-400 bg-rose-500/20 text-rose-300'
-      };
-      ['yes', 'maybe', 'no'].forEach(s => {
-        const btn = document.getElementById('btn-status-' + s);
-        btn.className = `status-btn py-3 px-2 rounded-xl border text-sm font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1.5 ${
-          s === status ? styles[s] : 'border-white/10 bg-black/40 text-gray-400 hover:border-white/30'
-        }`;
+      fetchAllAccounts().then(() => {
+        refreshAvailableMembersSelect();
       });
     }
 
