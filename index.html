@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rand'Hommes — Sorties & Bivouacs</title>
+  <title>Rand'Hommes — Sorties, Planning & Boutique</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +24,7 @@
   <!-- ======================================================================= -->
   <!-- SECTION HERO PARALLAXE : COUPE NETTE + DESCENTE SUR LA PENTE            -->
   <!-- ======================================================================= -->
-  <section id="hero-scroll-zone" class="relative h-[230vh] w-full">
+  <section id="hero-scroll-zone" class="relative h-[220vh] w-full">
     <div class="sticky top-0 h-screen w-full overflow-hidden flex flex-col items-center justify-center hero-glow">
 
       <div class="absolute inset-0 opacity-30 pointer-events-none"
@@ -35,7 +35,6 @@
         ⛰️ Expéditions & Bivouacs
       </div>
 
-      <!-- TITRE FENDU AU CENTRE PAR L'ARÊTE DE LA MONTAGNE -->
       <div class="relative z-20 flex items-center justify-center select-none px-4">
         <div id="split-crack" class="w-[3px] h-14 sm:h-24 bg-emerald-300/80 shadow-[0_0_18px_#34d399] opacity-0 transition-opacity duration-150 pointer-events-none z-30"></div>
         <h1 class="font-display font-extrabold text-4xl sm:text-6xl md:text-8xl tracking-tight text-white flex items-center whitespace-nowrap drop-shadow-[0_12px_30px_rgba(0,0,0,0.95)] -ml-[2px]">
@@ -73,7 +72,6 @@
             <stop offset="100%" stop-color="#34d399" stop-opacity="0.25" />
           </linearGradient>
         </defs>
-
         <path fill="url(#peakGrad)" d="M-50,650 L360,340 L540,240 L720,35 L900,235 L1100,350 L1490,650 Z" />
         <path fill="url(#snowRidge)" d="M720,35 L645,145 L685,135 L705,175 L728,130 L755,155 Z" />
         <path stroke="#6ee7b7" stroke-opacity="0.65" stroke-width="2.5" fill="none" d="M720,35 L705,175 L730,290 L710,430" />
@@ -84,12 +82,14 @@
   </section>
 
   <!-- ======================================================================= -->
-  <!-- CONTENU DU SITE                                                         -->
+  <!-- CONTENU DU SITE AVEC NAVIGATION 3 ONGLETS                               -->
   <!-- ======================================================================= -->
   <div id="main-content" class="relative z-30 bg-[#070b09]">
 
+    <!-- HEADER STICKY -->
     <header class="sticky top-0 z-40 glass border-b border-emerald-500/15">
-      <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- LOGO -->
         <a href="#hero-scroll-zone" class="flex items-center gap-2.5 group">
           <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 text-lg group-hover:scale-105 transition">
             ⛰️
@@ -98,171 +98,365 @@
             <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white leading-none block">
               Rand’<span class="text-emerald-400">Hommes</span>
             </span>
-            <span class="text-[11px] text-emerald-400/80 font-medium block mt-0.5">Organisation des sorties</span>
+            <span class="text-[11px] text-emerald-400/80 font-medium block mt-0.5">Le QG du groupe</span>
           </div>
         </a>
 
-        <div id="user-header" class="hidden flex items-center gap-3">
-          <span id="user-badge" class="text-xs sm:text-sm font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full"></span>
-          <button onclick="logout()" class="text-xs text-gray-400 hover:text-white transition px-2.5 py-1.5 rounded-lg hover:bg-white/5">
-            Déconnexion
+        <!-- NAVIGATION 3 ONGLETS -->
+        <nav class="flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/10 order-3 sm:order-2 w-full sm:w-auto justify-center">
+          <button onclick="switchMainTab('presentation')" id="nav-presentation" class="flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-emerald-500 text-black">
+            🏔️ Présentation
+          </button>
+          <button onclick="switchMainTab('planning')" id="nav-planning" class="flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-gray-300 hover:text-white">
+            📅 Planning
+          </button>
+          <button onclick="switchMainTab('boutique')" id="nav-boutique" class="flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-gray-300 hover:text-white">
+            🎒 Boutique
+          </button>
+        </nav>
+
+        <!-- ÉTAT COMPTE UTILISATEUR -->
+        <div class="flex items-center gap-2 order-2 sm:order-3">
+          <div id="user-header" class="hidden flex items-center gap-2.5">
+            <span id="user-badge" class="text-xs font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full"></span>
+            <button onclick="logout()" class="text-xs text-gray-400 hover:text-white transition px-2 py-1.5 rounded-lg hover:bg-white/5">
+              Déconnexion
+            </button>
+          </div>
+          <button id="header-login-btn" onclick="switchMainTab('planning')" class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25 transition">
+            Connexion
           </button>
         </div>
       </div>
     </header>
 
-    <main class="max-w-4xl mx-auto px-4 py-10 sm:py-14 min-h-screen">
+    <main class="max-w-5xl mx-auto px-4 py-8 sm:py-12 min-h-screen">
 
-      <section id="auth-section" class="max-w-md mx-auto">
-        <div class="glass rounded-2xl p-6 sm:p-8 shadow-2xl">
-          <div class="text-center mb-6">
-            <span class="inline-block text-3xl mb-2">🥾</span>
-            <h2 class="text-2xl font-bold text-white">Rejoins le camp de base</h2>
-            <p class="text-sm text-gray-400 mt-1">Connecte-toi ou crée ton accès en 10 secondes pour indiquer ta présence.</p>
+      <!-- =================================================================== -->
+      <!-- ONGLET 1 : PRÉSENTATION                                             -->
+      <!-- =================================================================== -->
+      <section id="tab-content-presentation" class="space-y-8">
+        <div class="glass rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+          <div class="max-w-2xl">
+            <span class="inline-block text-xs font-bold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full mb-4">
+              L'esprit Rand'Hommes
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+              Des sommets, des potes et zéro prise de tête.
+            </h2>
+            <p class="text-gray-300 mt-4 leading-relaxed text-sm sm:text-base">
+              Ici, on prépare nos prochaines sorties, on partage le dénivelé, on répartit le matos et le casse-croûte, et on garde une trace de chaque expédition. <span class="text-emerald-400/90 italic">(Texte de présentation à personnaliser avec votre histoire.)</span>
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <button onclick="switchMainTab('planning')" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition shadow-lg shadow-emerald-500/20">
+                Voir le planning des randos →
+              </button>
+              <button onclick="switchMainTab('boutique')" class="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold text-sm transition">
+                Découvrir la boutique
+              </button>
+            </div>
           </div>
+        </div>
 
-          <div class="flex rounded-xl bg-black/40 p-1 mb-5 border border-white/5">
-            <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-emerald-500 text-black transition">Connexion</button>
-            <button id="tab-signup" onclick="switchAuthTab('signup')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-gray-400 hover:text-white transition">Créer un compte</button>
+        <!-- 3 BLOCS VALEURS / INFOS À REMPLIR -->
+        <div class="grid md:grid-cols-3 gap-5">
+          <div class="glass rounded-2xl p-6">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-xl mb-4">🧭</div>
+            <h3 class="text-lg font-bold text-white mb-2">Nos terrains de jeu</h3>
+            <p class="text-sm text-gray-400 leading-relaxed">
+              Massifs, crêtes, forêts et cascades : ajoutez ici vos spots favoris et vos prochains objectifs.
+            </p>
           </div>
+          <div class="glass rounded-2xl p-6">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-xl mb-4">⛺</div>
+            <h3 class="text-lg font-bold text-white mb-2">Organisation simple</h3>
+            <p class="text-sm text-gray-400 leading-relaxed">
+              Chaque membre indique s'il vient et ce qu'il met dans son sac pour éviter les doublons au départ.
+            </p>
+          </div>
+          <div class="glass rounded-2xl p-6">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-xl mb-4">📸</div>
+            <h3 class="text-lg font-bold text-white mb-2">Souvenirs & Équipement</h3>
+            <p class="text-sm text-gray-400 leading-relaxed">
+              Retrouvez bientôt nos photos de sorties et les équipements officiels du groupe dans la boutique.
+            </p>
+          </div>
+        </div>
 
-          <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
-            <div id="pseudo-field" class="hidden">
-              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Ton prénom / pseudo</label>
-              <input type="text" id="auth-name" placeholder="Ex: Davy, Alex, Lucas..." class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Email</label>
-              <input type="email" id="auth-email" required placeholder="toi@exemple.fr" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Mot de passe</label>
-              <input type="password" id="auth-password" required minlength="6" placeholder="6 caractères minimum" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
-            </div>
-
-            <p id="auth-error" class="text-xs text-rose-400 hidden bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg"></p>
-
-            <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition shadow-lg shadow-emerald-500/20">
-              Se connecter
-            </button>
-          </form>
+        <!-- ENCART GALERIE / HISTOIRE À COMPLÉTER -->
+        <div class="glass rounded-2xl p-6 sm:p-8 border-dashed border-emerald-500/30 text-center">
+          <p class="text-xs uppercase tracking-widest text-emerald-400 font-bold mb-1">Zone à compléter</p>
+          <h3 class="text-lg font-bold text-white">L'équipe & nos meilleures sorties</h3>
+          <p class="text-sm text-gray-400 max-w-xl mx-auto mt-2">
+            Tu pourras ajouter ici la présentation des membres, vos règles d'or ou vos photos marquantes dès que tu voudras remplir cette section.
+          </p>
         </div>
       </section>
 
-      <section id="app-section" class="hidden space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 flex-1 min-w-[220px]">
-            <select id="hike-selector" onchange="selectHike(this.value)" class="w-full sm:w-auto px-4 py-2.5 rounded-xl glass text-white font-semibold text-sm focus:outline-none focus:border-emerald-400 cursor-pointer">
-            </select>
-          </div>
+      <!-- =================================================================== -->
+      <!-- ONGLET 2 : PLANNING DES RANDONNÉES                                  -->
+      <!-- =================================================================== -->
+      <section id="tab-content-planning" class="hidden space-y-6">
 
-          <div class="flex items-center gap-2">
-            <button onclick="openHikeModal('edit')" id="edit-hike-btn" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-200 transition">
-              ✏️ Modifier
-            </button>
-            <button onclick="openHikeModal('create')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition shadow-md shadow-emerald-500/20">
-              + Nouvelle rando
-            </button>
+        <!-- CONNEXION REQUISE SI NON CONNECTÉ -->
+        <div id="auth-section" class="max-w-md mx-auto">
+          <div class="glass rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <div class="text-center mb-6">
+              <span class="inline-block text-3xl mb-2">🥾</span>
+              <h2 class="text-2xl font-bold text-white">Accès au Planning</h2>
+              <p class="text-sm text-gray-400 mt-1">Connecte-toi ou crée ton compte en 10 secondes pour voir les dates et indiquer ta présence.</p>
+            </div>
+
+            <div class="flex rounded-xl bg-black/40 p-1 mb-5 border border-white/5">
+              <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-emerald-500 text-black transition">Connexion</button>
+              <button id="tab-signup" onclick="switchAuthTab('signup')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-gray-400 hover:text-white transition">Créer un compte</button>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
+              <div id="pseudo-field" class="hidden">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Ton prénom / pseudo</label>
+                <input type="text" id="auth-name" placeholder="Ex: Davy, Alex, Lucas..." class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Email</label>
+                <input type="email" id="auth-email" required placeholder="toi@exemple.fr" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Mot de passe</label>
+                <input type="password" id="auth-password" required minlength="6" placeholder="6 caractères minimum" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+              </div>
+
+              <p id="auth-error" class="text-xs text-rose-400 hidden bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg"></p>
+
+              <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition shadow-lg shadow-emerald-500/20">
+                Se connecter
+              </button>
+            </form>
           </div>
         </div>
 
-        <div id="hike-card" class="glass rounded-2xl p-5 sm:p-7 shadow-xl relative overflow-hidden">
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div>
-              <span id="hike-date" class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full mb-3">
-                📅 Chargement...
-              </span>
-              <h2 id="hike-title" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">...</h2>
-              <p id="hike-location" class="text-sm text-gray-400 mt-1 flex items-center gap-1.5">📍 ...</p>
-            </div>
+        <!-- CONTENU PLANNING UNE FOIS CONNECTÉ -->
+        <div id="app-section" class="hidden space-y-6">
 
-            <div class="flex gap-2.5 shrink-0">
-              <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[80px]">
-                <p class="text-[11px] text-gray-400 uppercase font-semibold">Distance</p>
-                <p id="hike-distance" class="text-sm sm:text-base font-bold text-white mt-0.5">-</p>
+          <!-- VUE 1 : LISTE DES DATES DU PLANNING (CLIQUABLES) -->
+          <div id="planning-list-view" class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-2xl font-extrabold text-white">📅 Planning des sorties</h2>
+                <p class="text-sm text-gray-400">Clique sur une randonnée pour voir ses specs, les participants et ce que chacun ramène.</p>
               </div>
-              <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[80px]">
-                <p class="text-[11px] text-gray-400 uppercase font-semibold">Dénivelé</p>
-                <p id="hike-elevation" class="text-sm sm:text-base font-bold text-amber-400 mt-0.5">-</p>
+              <button onclick="openHikeModal('create')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs sm:text-sm font-bold transition shadow-md shadow-emerald-500/20">
+                + Ajouter une date
+              </button>
+            </div>
+
+            <div id="planning-cards-grid" class="grid sm:grid-cols-2 gap-4">
+              <p class="text-sm text-gray-400">Chargement du planning...</p>
+            </div>
+          </div>
+
+          <!-- VUE 2 : DÉTAIL / SPECS D'UNE RANDO SÉLECTIONNÉE -->
+          <div id="planning-detail-view" class="hidden space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button onclick="backToPlanningList()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs sm:text-sm font-semibold text-gray-200 transition">
+                ← Retour au planning
+              </button>
+              <button onclick="openHikeModal('edit')" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-200 transition">
+                ✏️ Modifier les specs
+              </button>
+            </div>
+
+            <!-- FICHE SPECS -->
+            <div class="glass rounded-2xl p-5 sm:p-7 shadow-xl">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div>
+                  <span id="hike-date" class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full mb-3">
+                    📅 ...
+                  </span>
+                  <h2 id="hike-title" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">...</h2>
+                  <p id="hike-location" class="text-sm text-gray-400 mt-1">📍 ...</p>
+                </div>
+
+                <div class="flex gap-2.5 shrink-0">
+                  <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[85px]">
+                    <p class="text-[11px] text-gray-400 uppercase font-semibold">Distance</p>
+                    <p id="hike-distance" class="text-sm sm:text-base font-bold text-white mt-0.5">-</p>
+                  </div>
+                  <div class="bg-black/40 border border-white/5 rounded-xl px-3.5 py-2 text-center min-w-[85px]">
+                    <p class="text-[11px] text-gray-400 uppercase font-semibold">Dénivelé</p>
+                    <p id="hike-elevation" class="text-sm sm:text-base font-bold text-amber-400 mt-0.5">-</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-5 pt-5 border-t border-white/10 grid sm:grid-cols-2 gap-4 text-sm">
+                <div class="bg-black/30 rounded-xl p-3.5 border border-white/5">
+                  <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">🚗 Point de rendez-vous</p>
+                  <p id="hike-meeting" class="text-gray-200 leading-relaxed">-</p>
+                </div>
+                <div class="bg-black/30 rounded-xl p-3.5 border border-white/5">
+                  <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">📝 Specs & Matériel</p>
+                  <p id="hike-desc" class="text-gray-300 leading-relaxed">-</p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="mt-5 pt-5 border-t border-white/10 grid sm:grid-cols-2 gap-4 text-sm">
-            <div class="bg-black/30 rounded-xl p-3.5 border border-white/5">
-              <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">🚗 Point de rendez-vous</p>
-              <p id="hike-meeting" class="text-gray-200 leading-relaxed">-</p>
-            </div>
-            <div class="bg-black/30 rounded-xl p-3.5 border border-white/5">
-              <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">📝 Infos & Matériel</p>
-              <p id="hike-desc" class="text-gray-300 leading-relaxed">-</p>
-            </div>
-          </div>
-        </div>
+            <!-- TA RÉPONSE -->
+            <div class="glass rounded-2xl p-5 sm:p-6 border-emerald-500/30">
+              <h3 class="text-base sm:text-lg font-bold text-white mb-4 flex items-center gap-2">
+                <span>🙋‍♂️</span> Ta participation
+              </h3>
 
-        <div class="glass rounded-2xl p-5 sm:p-6 border-emerald-500/30">
-          <h3 class="text-base sm:text-lg font-bold text-white mb-4 flex items-center gap-2">
-            <span>🙋‍♂️</span> Ta participation
-          </h3>
-
-          <div class="grid grid-cols-3 gap-2.5 mb-5">
-            <button type="button" onclick="setMyStatus('yes')" id="btn-status-yes" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-emerald-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
-              <span>✅</span> <span>Je viens !</span>
-            </button>
-            <button type="button" onclick="setMyStatus('maybe')" id="btn-status-maybe" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-amber-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
-              <span>🤔</span> <span>Peut-être</span>
-            </button>
-            <button type="button" onclick="setMyStatus('no')" id="btn-status-no" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-rose-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
-              <span>❌</span> <span>Pas dispo</span>
-            </button>
-          </div>
-
-          <form onsubmit="saveMyResponse(event)" class="space-y-3">
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
-                🎒 Qu'est-ce que tu ramènes pour le groupe ?
-              </label>
-              <div class="flex flex-col sm:flex-row gap-2.5">
-                <input type="text" id="my-items" placeholder="Ex: 2L d'eau, saucisson, enceinte JBL, trousse de secours..." class="flex-1 px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:outline-none focus:border-emerald-400" />
-                <button type="submit" id="save-response-btn" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition shrink-0">
-                  Enregistrer
+              <div class="grid grid-cols-3 gap-2.5 mb-5">
+                <button type="button" onclick="setMyStatus('yes')" id="btn-status-yes" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-emerald-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                  <span>✅</span> <span>Je viens !</span>
+                </button>
+                <button type="button" onclick="setMyStatus('maybe')" id="btn-status-maybe" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-amber-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                  <span>🤔</span> <span>Peut-être</span>
+                </button>
+                <button type="button" onclick="setMyStatus('no')" id="btn-status-no" class="status-btn py-3 px-2 rounded-xl border border-white/10 bg-black/40 text-sm font-bold text-gray-300 hover:border-rose-400/50 transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                  <span>❌</span> <span>Pas dispo</span>
                 </button>
               </div>
-            </div>
-            <p id="save-feedback" class="text-xs text-emerald-400 hidden">✅ Ta réponse a bien été mise à jour !</p>
-          </form>
-        </div>
 
-        <div class="grid md:grid-cols-2 gap-6">
-          <div class="glass rounded-2xl p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-base font-bold text-white">👥 L'équipe (<span id="count-yes">0</span> chauds)</h3>
-              <span id="count-maybe" class="text-xs text-amber-400 font-semibold"></span>
+              <form onsubmit="saveMyResponse(event)" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
+                    🎒 Qu'est-ce que tu ramènes pour le groupe ?
+                  </label>
+                  <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input type="text" id="my-items" placeholder="Ex: 2L d'eau, saucisson, enceinte JBL, trousse de secours..." class="flex-1 px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:outline-none focus:border-emerald-400" />
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition shrink-0">
+                      Enregistrer
+                    </button>
+                  </div>
+                </div>
+                <p id="save-feedback" class="text-xs text-emerald-400 hidden">✅ Ta réponse a bien été mise à jour !</p>
+              </form>
             </div>
-            <div id="participants-list" class="space-y-2.5">
-              <p class="text-sm text-gray-500 italic">Personne n'a encore répondu.</p>
+
+            <!-- LISTE DES PARTICIPANTS & SAC COMMUN -->
+            <div class="grid md:grid-cols-2 gap-6">
+              <div class="glass rounded-2xl p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="text-base font-bold text-white">👥 L'équipe (<span id="count-yes">0</span> chauds)</h3>
+                  <span id="count-maybe" class="text-xs text-amber-400 font-semibold"></span>
+                </div>
+                <div id="participants-list" class="space-y-2.5">
+                  <p class="text-sm text-gray-500 italic">Personne n'a encore répondu.</p>
+                </div>
+              </div>
+
+              <div class="space-y-6">
+                <div class="glass rounded-2xl p-5 sm:p-6">
+                  <h3 class="text-base font-bold text-white mb-4">🎒 Sac à dos commun (qui prend quoi)</h3>
+                  <div id="items-list" class="space-y-2">
+                    <p class="text-sm text-gray-500 italic">Rien d'annoncé pour l'instant.</p>
+                  </div>
+                </div>
+
+                <div class="glass rounded-2xl p-5">
+                  <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">❌ Absents (<span id="count-no">0</span>)</h3>
+                  <div id="absents-list" class="flex flex-wrap gap-2">
+                    <span class="text-xs text-gray-500 italic">Aucun absent déclaré.</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="space-y-6">
-            <div class="glass rounded-2xl p-5 sm:p-6">
-              <h3 class="text-base font-bold text-white mb-4">🎒 Sac à dos commun (qui prend quoi)</h3>
-              <div id="items-list" class="space-y-2">
-                <p class="text-sm text-gray-500 italic">Rien d'annoncé pour l'instant.</p>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ONGLET 3 : BOUTIQUE                                                 -->
+      <!-- =================================================================== -->
+      <section id="tab-content-boutique" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Équipement officiel</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">🎒 Boutique Rand’Hommes</h2>
+            <p class="text-sm text-gray-400 mt-1">Les articles et goodies du groupe (articles d'exemple à remplir ensuite).</p>
+          </div>
+          <span class="px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-400/25 text-amber-300 text-xs font-bold">
+            🚧 Collection en préparation
+          </span>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- ARTICLE 1 -->
+          <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between group">
+            <div>
+              <div class="h-44 bg-gradient-to-br from-emerald-950/80 to-black flex items-center justify-center text-5xl border-b border-white/5 group-hover:scale-105 transition duration-300">
+                👕
+              </div>
+              <div class="p-5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-bold text-white text-base">T-Shirt Technique Rand’Hommes</h3>
+                  <span class="text-sm font-extrabold text-emerald-400">-- €</span>
+                </div>
+                <p class="text-xs text-gray-400 mt-2 leading-relaxed">
+                  Respirant, logo poitrine et grand visuel montagne dans le dos. Tailles S à XXL.
+                </p>
               </div>
             </div>
+            <div class="px-5 pb-5">
+              <button disabled class="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-gray-400 cursor-not-allowed">
+                Bientôt disponible
+              </button>
+            </div>
+          </div>
 
-            <div class="glass rounded-2xl p-5">
-              <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">❌ Absents (<span id="count-no">0</span>)</h3>
-              <div id="absents-list" class="flex flex-wrap gap-2">
-                <span class="text-xs text-gray-500 italic">Aucun absent déclaré.</span>
+          <!-- ARTICLE 2 -->
+          <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between group">
+            <div>
+              <div class="h-44 bg-gradient-to-br from-emerald-950/80 to-black flex items-center justify-center text-5xl border-b border-white/5 group-hover:scale-105 transition duration-300">
+                🧢
               </div>
+              <div class="p-5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-bold text-white text-base">Casquette / Bonnet Sommet</h3>
+                  <span class="text-sm font-extrabold text-emerald-400">-- €</span>
+                </div>
+                <p class="text-xs text-gray-400 mt-2 leading-relaxed">
+                  Écusson brodé Rand’Hommes sur le devant pour les sorties d'été comme d'hiver.
+                </p>
+              </div>
+            </div>
+            <div class="px-5 pb-5">
+              <button disabled class="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-gray-400 cursor-not-allowed">
+                Bientôt disponible
+              </button>
+            </div>
+          </div>
+
+          <!-- ARTICLE 3 -->
+          <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between group">
+            <div>
+              <div class="h-44 bg-gradient-to-br from-emerald-950/80 to-black flex items-center justify-center text-5xl border-b border-white/5 group-hover:scale-105 transition duration-300">
+                🍶
+              </div>
+              <div class="p-5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-bold text-white text-base">Gourde Isotherme 1L</h3>
+                  <span class="text-sm font-extrabold text-emerald-400">-- €</span>
+                </div>
+                <p class="text-xs text-gray-400 mt-2 leading-relaxed">
+                  Acier inoxydable noir mat gravé au nom du groupe, garde au frais 24h.
+                </p>
+              </div>
+            </div>
+            <div class="px-5 pb-5">
+              <button disabled class="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-gray-400 cursor-not-allowed">
+                Bientôt disponible
+              </button>
             </div>
           </div>
         </div>
       </section>
+
     </main>
   </div>
 
@@ -304,8 +498,8 @@
           <input type="text" id="form-meeting" placeholder="Ex: Parking covoiturage à 8h00" class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white" />
         </div>
         <div>
-          <label class="block text-xs text-gray-400 font-semibold mb-1">Description / Conseils</label>
-          <textarea id="form-desc" rows="3" placeholder="Niveau, pause pique-nique, équipement..." class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white"></textarea>
+          <label class="block text-xs text-gray-400 font-semibold mb-1">Specs / Description / Conseils</label>
+          <textarea id="form-desc" rows="3" placeholder="Difficulté, durée estimée, pause pique-nique, équipement..." class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-white"></textarea>
         </div>
 
         <div class="flex justify-end gap-2.5 pt-2">
@@ -317,6 +511,9 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 1. ANIMATION PARALLAXE : LA MONTAGNE CASSE "RAND'HOMMES" EN DEUX
+    // =========================================================================
     const heroZone = document.getElementById('hero-scroll-zone');
     const titleLeft = document.getElementById('title-left');
     const titleRight = document.getElementById('title-right');
@@ -340,18 +537,16 @@
       const backY = 48 - (progress * 48);
       mountainBack.style.transform = `translateY(${backY}%)`;
 
-      // Coupe franche + descente le long des pentes (vers le bas et l'extérieur)
       const splitProgress = Math.max((progress - 0.14) / 0.86, 0);
       const isMobile = window.innerWidth < 640;
       const maxX = isMobile ? 75 : 190;
-      const maxDescendY = isMobile ? 95 : 155; // dévale vers le bas le long de la pente
+      const maxDescendY = isMobile ? 95 : 155;
 
       const offsetX = splitProgress * maxX;
       const descendY = Math.pow(splitProgress, 1.25) * maxDescendY;
-      const rot = splitProgress * 16; // bascule en dévalant
+      const rot = splitProgress * 16;
       const fade = 1 - Math.max((progress - 0.75) / 0.25, 0);
 
-      // Ligne de cassure visible pendant l'impact
       const crackOpacity = splitProgress > 0 && splitProgress < 0.85 ? Math.sin(Math.min(splitProgress * 1.4, 1) * Math.PI) : 0;
       splitCrack.style.opacity = crackOpacity;
 
@@ -368,6 +563,29 @@
     window.addEventListener('resize', updateHeroParallax);
     updateHeroParallax();
 
+    // =========================================================================
+    // 2. NAVIGATION ENTRE LES 3 ONGLETS (PRÉSENTATION / PLANNING / BOUTIQUE)
+    // =========================================================================
+    function switchMainTab(tabName) {
+      const tabs = ['presentation', 'planning', 'boutique'];
+      tabs.forEach(t => {
+        const section = document.getElementById('tab-content-' + t);
+        const btn = document.getElementById('nav-' + t);
+        const isActive = t === tabName;
+        section.classList.toggle('hidden', !isActive);
+        btn.className = isActive
+          ? 'flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-emerald-500 text-black'
+          : 'flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-gray-300 hover:text-white';
+      });
+
+      if (tabName === 'planning' && currentUser) {
+        backToPlanningList();
+      }
+    }
+
+    // =========================================================================
+    // 3. SUPABASE (COMPTES, PLANNING & SPECS DES RANDOS)
+    // =========================================================================
     const SUPABASE_URL = "https://vzbhpdizlebmeddvfvbu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_FGtobhyOMQqUmCctJVDgwg_9i7YZtbZ";
 
@@ -446,12 +664,14 @@
       document.getElementById('auth-section').classList.remove('hidden');
       document.getElementById('app-section').classList.add('hidden');
       document.getElementById('user-header').classList.add('hidden');
+      document.getElementById('header-login-btn').classList.remove('hidden');
     }
 
     async function showApp() {
       document.getElementById('auth-section').classList.add('hidden');
       document.getElementById('app-section').classList.remove('hidden');
       document.getElementById('user-header').classList.remove('hidden');
+      document.getElementById('header-login-btn').classList.add('hidden');
       document.getElementById('user-badge').textContent = '🥾 ' + getUserName(currentUser);
       await loadHikes();
     }
@@ -460,37 +680,52 @@
       const { data, error } = await sb.from('hikes').select('*').order('id', { ascending: false });
       if (error) return console.error(error);
       hikes = data || [];
+      renderPlanningGrid();
+    }
 
-      const selector = document.getElementById('hike-selector');
-      selector.innerHTML = '';
-
+    function renderPlanningGrid() {
+      const grid = document.getElementById('planning-cards-grid');
       if (hikes.length === 0) {
-        selector.innerHTML = '<option value="">Aucune rando — Crée la première !</option>';
+        grid.innerHTML = `
+          <div class="sm:col-span-2 glass rounded-2xl p-8 text-center">
+            <p class="text-gray-400 text-sm mb-4">Aucune randonnée programmée pour l'instant.</p>
+            <button onclick="openHikeModal('create')" class="px-4 py-2 rounded-xl bg-emerald-500 text-black font-bold text-sm">
+              + Créer la première sortie
+            </button>
+          </div>`;
         return;
       }
 
-      hikes.forEach(h => {
-        const opt = document.createElement('option');
-        opt.value = h.id;
-        opt.textContent = `${h.title} (${h.date_text})`;
-        selector.appendChild(opt);
-      });
+      grid.innerHTML = hikes.map(h => `
+        <button type="button" onclick="openHikeSpecs(${h.id})" class="text-left glass rounded-2xl p-5 border border-white/10 hover:border-emerald-400/50 transition group flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+                📅 ${escapeHtml(h.date_text)}
+              </span>
+              <span class="text-xs text-gray-400 group-hover:text-emerald-300 font-semibold transition">
+                Voir les specs →
+              </span>
+            </div>
+            <h3 class="text-lg font-extrabold text-white group-hover:text-emerald-300 transition">${escapeHtml(h.title)}</h3>
+            <p class="text-xs text-gray-400 mt-1">📍 ${escapeHtml(h.location)}</p>
+          </div>
 
-      if (!currentHikeId || !hikes.some(h => h.id == currentHikeId)) {
-        currentHikeId = hikes[0].id;
-      }
-      selector.value = currentHikeId;
-      renderCurrentHike();
+          <div class="mt-4 pt-3 border-t border-white/10 flex items-center gap-4 text-xs font-semibold text-gray-300">
+            <span>📏 ${escapeHtml(h.distance || 'Distance NC')}</span>
+            <span class="text-amber-400">⛰️ ${escapeHtml(h.elevation || 'Dénivelé NC')}</span>
+          </div>
+        </button>
+      `).join('');
     }
 
-    function selectHike(id) {
+    async function openHikeSpecs(id) {
       currentHikeId = Number(id);
-      renderCurrentHike();
-    }
-
-    async function renderCurrentHike() {
       const hike = hikes.find(h => h.id == currentHikeId);
       if (!hike) return;
+
+      document.getElementById('planning-list-view').classList.add('hidden');
+      document.getElementById('planning-detail-view').classList.remove('hidden');
 
       document.getElementById('hike-date').textContent = '📅 ' + hike.date_text;
       document.getElementById('hike-title').textContent = hike.title;
@@ -501,6 +736,11 @@
       document.getElementById('hike-desc').textContent = hike.description || 'Pas de description supplémentaire.';
 
       await loadResponses();
+    }
+
+    function backToPlanningList() {
+      document.getElementById('planning-detail-view').classList.add('hidden');
+      document.getElementById('planning-list-view').classList.remove('hidden');
     }
 
     function setMyStatus(status) {
@@ -619,7 +859,7 @@
 
       if (mode === 'edit' && currentHikeId) {
         const h = hikes.find(item => item.id == currentHikeId);
-        document.getElementById('modal-title').textContent = 'Modifier la randonnée';
+        document.getElementById('modal-title').textContent = 'Modifier les specs de la rando';
         document.getElementById('form-title').value = h.title || '';
         document.getElementById('form-date').value = h.date_text || '';
         document.getElementById('form-location').value = h.location || '';
@@ -662,11 +902,11 @@
         return;
       }
 
-      if (res.data && res.data[0]) {
-        currentHikeId = res.data[0].id;
-      }
       closeHikeModal();
       await loadHikes();
+      if (res.data && res.data[0]) {
+        openHikeSpecs(res.data[0].id);
+      }
     }
 
     function escapeHtml(str) {
