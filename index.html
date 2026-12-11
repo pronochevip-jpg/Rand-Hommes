@@ -1572,12 +1572,17 @@
       pendingResetCurrentHikeResponses = false;
       if (btn) btn.textContent = '🧹 Vider réponses';
 
+      const hikeKey = String(currentHikeId);
       const numericHikeId = Number(currentHikeId);
-      const isNumericId = Number.isFinite(numericHikeId) && String(currentHikeId).trim() !== '' && !String(currentHikeId).startsWith('local-');
+      const isNumericId = Number.isFinite(numericHikeId) && hikeKey.trim() !== '' && !hikeKey.startsWith('local-');
 
-      if (supabaseTablesReady && isNumericId) {
+      if (supabaseTablesReady) {
         try {
-          await sb.from('responses').delete().eq('hike_id', numericHikeId);
+          if (isNumericId) {
+            await sb.from('responses').delete().eq('hike_id', numericHikeId);
+          } else {
+            await sb.from('responses').delete().eq('items', `hike_key:${hikeKey}`);
+          }
         } catch (_e) {}
       }
 
