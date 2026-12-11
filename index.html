@@ -25,6 +25,16 @@
     .climber-anim {
       animation: climberBob 2.2s ease-in-out infinite;
     }
+
+    @keyframes jerseySpotlight {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); }
+      50% { box-shadow: 0 0 28px 4px rgba(52, 211, 153, 0.45); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+    .jersey-highlight {
+      border-color: #34d399 !important;
+      animation: jerseySpotlight 2s ease-out;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-[#070b09]">
@@ -147,7 +157,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h2 class="text-lg sm:text-xl font-extrabold text-white">⛰️ L’ascension des Rand’Hommes (9)</h2>
-              <p class="text-xs text-gray-400 mt-0.5">Clique sur un bonhomme ou lance l’ascension pour voir la cordée grimper.</p>
+              <p class="text-xs text-gray-400 mt-0.5">Clique sur un bonhomme pour voir son maillot dans la boutique.</p>
             </div>
             <button type="button" onclick="triggerClimbBoost()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-bold transition">
               ⚡ Lancer la grimpe
@@ -184,7 +194,7 @@
           </div>
 
           <div id="climber-focus-bar" class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
-            <span id="climber-focus-label">Cordée : Titus, Le sim, Laroche, Barra, Grotto, Gach, Bibiche, Chapi, Le dave</span>
+            <span id="climber-focus-label">Cordée : Titus, Le sim, Laroche, Barra, Grotto, Gach, Bibiche, Chapi, Le dave (clique sur un grimpeur pour ouvrir son maillot)</span>
           </div>
         </div>
 
@@ -361,17 +371,17 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- ONGLET 3 : BOUTIQUE — MAILLOTS DES 9 BONSHOMMES (DOS + NOM)       -->
+      <!-- ONGLET 3 : BOUTIQUE — 9 MAILLOTS COMING SOON + POYE LOCKED          -->
       <!-- =================================================================== -->
       <section id="tab-content-boutique" class="hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Collection cordée • Dos maillot</span>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">👕 Maillots Rand’Hommes</h2>
-            <p class="text-sm text-gray-400 mt-1">Aperçu du dos du maillot pour chacun des 9 membres avec son nom.</p>
+            <p class="text-sm text-gray-400 mt-1">Aperçu du dos du maillot pour chacun des membres.</p>
           </div>
-          <span id="jersey-selection-badge" class="px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-xs font-bold">
-            9 maillots disponibles
+          <span id="jersey-selection-badge" class="px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-400/25 text-amber-300 text-xs font-bold">
+            Coming soon • 1 maillot à débloquer
           </span>
         </div>
 
@@ -500,15 +510,15 @@
   <!-- ======================================================================= -->
   <script>
     const climbers = [
-      { name: "Titus",   num: "01", color: "#34d399", jerseyBg: "#0d261d", accent: "#34d399" },
-      { name: "Le sim",  num: "02", color: "#60a5fa", jerseyBg: "#0e1f38", accent: "#60a5fa" },
-      { name: "Laroche", num: "03", color: "#fbbf24", jerseyBg: "#291e09", accent: "#fbbf24" },
-      { name: "Barra",   num: "04", color: "#f87171", jerseyBg: "#2b1012", accent: "#f87171" },
-      { name: "Grotto",  num: "05", color: "#c084fc", jerseyBg: "#211133", accent: "#c084fc" },
-      { name: "Gach",    num: "06", color: "#2dd4bf", jerseyBg: "#0b2623", accent: "#2dd4bf" },
-      { name: "Bibiche", num: "07", color: "#f472b6", jerseyBg: "#2c0e1e", accent: "#f472b6" },
-      { name: "Chapi",   num: "08", color: "#fb923c", jerseyBg: "#2b160a", accent: "#fb923c" },
-      { name: "Le dave", num: "09", color: "#a3e635", jerseyBg: "#1b280b", accent: "#a3e635" }
+      { id: "titus",   name: "Titus",   num: "01", color: "#34d399", jerseyBg: "#0d261d", accent: "#34d399" },
+      { id: "lesim",   name: "Le sim",  num: "02", color: "#60a5fa", jerseyBg: "#0e1f38", accent: "#60a5fa" },
+      { id: "laroche", name: "Laroche", num: "03", color: "#fbbf24", jerseyBg: "#291e09", accent: "#fbbf24" },
+      { id: "barra",   name: "Barra",   num: "04", color: "#f87171", jerseyBg: "#2b1012", accent: "#f87171" },
+      { id: "grotto",  name: "Grotto",  num: "05", color: "#c084fc", jerseyBg: "#211133", accent: "#c084fc" },
+      { id: "gach",    name: "Gach",    num: "06", color: "#2dd4bf", jerseyBg: "#0b2623", accent: "#2dd4bf" },
+      { id: "bibiche", name: "Bibiche", num: "07", color: "#f472b6", jerseyBg: "#2c0e1e", accent: "#f472b6" },
+      { id: "chapi",   name: "Chapi",   num: "08", color: "#fb923c", jerseyBg: "#2b160a", accent: "#fb923c" },
+      { id: "ledave",  name: "Le dave", num: "09", color: "#a3e635", jerseyBg: "#1b280b", accent: "#a3e635" }
     ];
 
     let climbBoostOffset = 0;
@@ -529,8 +539,10 @@
         const labelY = labelAbove ? -26 : 24;
 
         return `
-          <g transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})" class="cursor-pointer" onclick="focusClimber('${c.name}')">
+          <g transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})" class="cursor-pointer group" onclick="goToMemberJersey('${c.id}', '${c.name}')">
+            <title>Voir le maillot de ${c.name}</title>
             <g class="climber-anim" style="animation-delay: ${(idx * -0.24).toFixed(2)}s;">
+              <circle cx="0" cy="-10" r="18" fill="transparent" />
               <ellipse cx="0" cy="4" rx="8" ry="3" fill="#000000" opacity="0.45" />
               <line x1="0" y1="-6" x2="-5" y2="3" stroke="#e5e7eb" stroke-width="2.3" stroke-linecap="round" />
               <line x1="0" y1="-6" x2="5" y2="1" stroke="#e5e7eb" stroke-width="2.3" stroke-linecap="round" />
@@ -551,9 +563,21 @@
       requestAnimationFrame(renderClimbers);
     }
 
-    function focusClimber(name) {
-      document.getElementById('climber-focus-label').textContent =
-        `🥾 ${name} est en pleine ascension sur la pente !`;
+    function goToMemberJersey(memberId, memberName) {
+      switchMainTab('boutique');
+      const badge = document.getElementById('jersey-selection-badge');
+      if (badge) {
+        badge.textContent = `Aperçu maillot : ${memberName} (Coming soon)`;
+      }
+      setTimeout(() => {
+        const card = document.getElementById('jersey-card-' + memberId);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.remove('jersey-highlight');
+          void card.offsetWidth;
+          card.classList.add('jersey-highlight');
+        }
+      }, 60);
     }
 
     function triggerClimbBoost() {
@@ -568,13 +592,16 @@
       const grid = document.getElementById('jerseys-grid');
       if (!grid) return;
 
-      grid.innerHTML = climbers.map((c, idx) => {
+      const unlockedCards = climbers.map((c, idx) => {
         const upperName = c.name.toUpperCase();
         return `
-          <div class="glass rounded-2xl p-5 flex flex-col justify-between border border-white/10 hover:border-emerald-400/40 transition">
+          <div id="jersey-card-${c.id}" class="glass rounded-2xl p-5 flex flex-col justify-between border border-white/10 transition duration-300">
             <div>
               <!-- APERÇU DOS DU MAILLOT -->
-              <div class="rounded-xl bg-[#050806] border border-white/5 p-3 flex items-center justify-center">
+              <div class="relative rounded-xl bg-[#050806] border border-white/5 p-3 flex items-center justify-center">
+                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+                  Coming soon
+                </span>
                 <svg viewBox="0 0 220 230" class="w-44 h-48 select-none">
                   <defs>
                     <linearGradient id="jGrad${idx}" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -582,23 +609,17 @@
                       <stop offset="100%" stop-color="${c.jerseyBg}" stop-opacity="0.95" />
                     </linearGradient>
                   </defs>
-                  <!-- Silhouette dos du maillot (manches courtes + col rond) -->
                   <path d="M 62,22 L 16,52 L 36,86 L 58,72 L 58,210 L 162,210 L 162,72 L 184,86 L 204,52 L 158,22 L 134,22 C 130,36 90,36 86,22 Z"
                         fill="url(#jGrad${idx})" stroke="${c.accent}" stroke-width="2" stroke-linejoin="round" />
-                  <!-- Bande contrastée sur les manches -->
                   <path d="M 24,47 L 41,78" stroke="${c.accent}" stroke-width="3" stroke-linecap="round" />
                   <path d="M 196,47 L 179,78" stroke="${c.accent}" stroke-width="3" stroke-linecap="round" />
-                  <!-- Petit pic montagne discret en bas du dos -->
                   <polygon points="75,204 110,168 145,204" fill="${c.accent}" opacity="0.22" />
-                  <!-- Nom dans le dos -->
                   <text x="110" y="96" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800" letter-spacing="1.5" font-family="Syne, sans-serif">
                     ${escapeHtml(upperName)}
                   </text>
-                  <!-- Numéro dans le dos -->
                   <text x="110" y="138" text-anchor="middle" fill="${c.accent}" font-size="30" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">
                     ${c.num}
                   </text>
-                  <!-- Signature Rand'Hommes -->
                   <text x="110" y="160" text-anchor="middle" fill="#d1fae5" opacity="0.7" font-size="8" font-weight="700" letter-spacing="2">
                     RAND'HOMMES
                   </text>
@@ -609,52 +630,73 @@
                 <h3 class="font-bold text-white text-base">Maillot — ${escapeHtml(c.name)}</h3>
                 <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/5 text-gray-300 border border-white/10">#${c.num}</span>
               </div>
-
-              <!-- SÉLECTEUR DE TAILLE -->
-              <div class="mt-3 flex items-center gap-1.5" id="sizes-${idx}">
-                ${['S', 'M', 'L', 'XL'].map((sz, sIdx) => `
-                  <button type="button" onclick="selectJerseySize(${idx}, this)"
-                          class="flex-1 py-1 rounded-lg text-xs font-bold border transition ${
-                            sIdx === 1
-                              ? 'bg-emerald-500 text-black border-emerald-400'
-                              : 'bg-black/40 text-gray-400 border-white/10 hover:text-white'
-                          }">
-                    ${sz}
-                  </button>
-                `).join('')}
-              </div>
             </div>
 
             <div class="mt-4">
-              <button type="button" onclick="pickJersey('${escapeHtml(c.name)}', '${c.num}', ${idx})"
-                      class="w-full py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-black border border-emerald-400/30 text-emerald-300 text-xs font-bold transition">
-                Sélectionner maillot ${escapeHtml(c.name)}
+              <button type="button" disabled
+                      class="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-amber-300/90 text-xs font-extrabold uppercase tracking-wider cursor-not-allowed">
+                ⏳ Coming soon
               </button>
             </div>
           </div>
         `;
       }).join('');
-    }
 
-    function selectJerseySize(jerseyIdx, btnEl) {
-      const container = document.getElementById('sizes-' + jerseyIdx);
-      if (!container) return;
-      container.querySelectorAll('button').forEach(b => {
-        b.className = 'flex-1 py-1 rounded-lg text-xs font-bold border transition bg-black/40 text-gray-400 border-white/10 hover:text-white';
-      });
-      btnEl.className = 'flex-1 py-1 rounded-lg text-xs font-bold border transition bg-emerald-500 text-black border-emerald-400';
-    }
+      // 10e MAILLOT VERROUILLÉ FAÇON JEU VIDÉO POUR "POYE"
+      const lockedPoyeCard = `
+        <div id="jersey-card-poye" class="rounded-2xl p-5 flex flex-col justify-between bg-[#0c0e0d]/90 border border-dashed border-gray-700/80 opacity-85 select-none">
+          <div>
+            <div class="relative rounded-xl bg-[#060707] border border-gray-800 p-3 flex items-center justify-center overflow-hidden">
+              <!-- Bandeau cadenas jeu vidéo -->
+              <span class="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-md bg-gray-800/90 border border-gray-600/50 text-gray-300 text-[10px] font-extrabold uppercase tracking-wider">
+                🔒 Locked
+              </span>
 
-    function pickJersey(name, num, jerseyIdx) {
-      const container = document.getElementById('sizes-' + jerseyIdx);
-      let activeSize = 'M';
-      if (container) {
-        container.querySelectorAll('button').forEach(b => {
-          if (b.className.includes('bg-emerald-500')) activeSize = b.textContent.trim();
-        });
-      }
-      document.getElementById('jersey-selection-badge').textContent =
-        `Sélectionné : ${name} (#${num}) — Taille ${activeSize}`;
+              <!-- Overlay sombre + icône verrou au centre -->
+              <div class="absolute inset-0 z-10 bg-black/45 backdrop-blur-[1.5px] flex flex-col items-center justify-center">
+                <div class="w-11 h-11 rounded-full bg-gray-900/95 border border-gray-600/70 flex items-center justify-center shadow-lg">
+                  <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </div>
+                <span class="mt-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-300 bg-black/70 px-2 py-0.5 rounded">
+                  À débloquer
+                </span>
+              </div>
+
+              <!-- Silhouette grisée du maillot POYE -->
+              <svg viewBox="0 0 220 230" class="w-44 h-48 grayscale opacity-55">
+                <path d="M 62,22 L 16,52 L 36,86 L 58,72 L 58,210 L 162,210 L 162,72 L 184,86 L 204,52 L 158,22 L 134,22 C 130,36 90,36 86,22 Z"
+                      fill="#181b1a" stroke="#4b5563" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round" />
+                <polygon points="75,204 110,168 145,204" fill="#374151" opacity="0.35" />
+                <text x="110" y="96" text-anchor="middle" fill="#9ca3af" font-size="18" font-weight="800" letter-spacing="2" font-family="Syne, sans-serif">
+                  POYE
+                </text>
+                <text x="110" y="138" text-anchor="middle" fill="#6b7280" font-size="28" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">
+                  ??
+                </text>
+                <text x="110" y="160" text-anchor="middle" fill="#6b7280" font-size="8" font-weight="700" letter-spacing="2">
+                  RAND'HOMMES
+                </text>
+              </svg>
+            </div>
+
+            <div class="mt-4 flex items-center justify-between">
+              <h3 class="font-bold text-gray-400 text-base">Maillot — Poye</h3>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-800/80 text-gray-400 border border-gray-700">#10</span>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <button type="button" disabled
+                    class="w-full py-2.5 rounded-xl bg-gray-900/90 border border-gray-700/80 text-gray-400 text-xs font-extrabold uppercase tracking-wider cursor-not-allowed">
+              🔒 Coming later
+            </button>
+          </div>
+        </div>
+      `;
+
+      grid.innerHTML = unlockedCards + lockedPoyeCard;
     }
 
     function escapeHtml(str) {
