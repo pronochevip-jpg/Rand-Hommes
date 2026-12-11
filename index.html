@@ -322,6 +322,9 @@
                   <button type="button" id="btn-delete-hike" onclick="deleteCurrentHike()" class="hidden text-xs font-bold text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 transition">
                     🗑️ Supprimer cette rando
                   </button>
+                  <button type="button" id="btn-reset-hike-responses" onclick="handleResetHikeResponses()" class="text-xs font-bold text-amber-300 hover:text-amber-200 px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 transition">
+                    🧹 Vider réponses
+                  </button>
                 </div>
               </div>
 
@@ -731,9 +734,14 @@
       <div id="accounts-feedback" class="hidden mt-3 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl"></div>
 
       <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between gap-2">
-        <button type="button" id="btn-reset-all-accounts" onclick="confirmResetAllAccounts()" class="text-xs text-rose-400 hover:text-rose-300 font-semibold px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition">
-          🗑️ Tout réinitialiser
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-reset-all-accounts" onclick="confirmResetAllAccounts()" class="text-xs text-rose-400 hover:text-rose-300 font-semibold px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition">
+            🗑️ Tout réinitialiser
+          </button>
+          <button type="button" id="btn-reset-all-responses" onclick="confirmResetAllResponses()" class="text-xs text-amber-300 hover:text-amber-200 font-semibold px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition">
+            🧹 Vider réponses
+          </button>
+        </div>
         <button type="button" onclick="closeAccountsModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition">
           Fermer
         </button>
@@ -1396,10 +1404,13 @@
 
     let pendingDeleteMember = null;
     let pendingResetAll = false;
+    let pendingResetAllResponses = false;
+    let pendingResetCurrentHikeResponses = false;
 
     async function openAccountsModal() {
       pendingDeleteMember = null;
       pendingResetAll = false;
+      pendingResetAllResponses = false;
       const fb = document.getElementById('accounts-feedback');
       if (fb) fb.classList.add('hidden');
       await fetchAllAccounts();
@@ -1415,11 +1426,15 @@
     function renderAccountsModalList() {
       const container = document.getElementById('accounts-list-container');
       const resetBtn = document.getElementById('btn-reset-all-accounts');
+      const resetRespBtn = document.getElementById('btn-reset-all-responses');
       if (!container) return;
 
       const accounts = remoteAccountsCache;
       if (resetBtn) {
         resetBtn.textContent = pendingResetAll ? '⚠️ Confirmer tout supprimer' : '🗑️ Tout réinitialiser';
+      }
+      if (resetRespBtn) {
+        resetRespBtn.textContent = pendingResetAllResponses ? '⚠️ Confirmer vider réponses' : '🧹 Vider réponses';
       }
 
       if (accounts.length === 0) {
@@ -1527,6 +1542,75 @@
 
       refreshAvailableMembersSelect();
       renderAccountsModalList();
+    }
+
+    function clearLocalResponsesForHike(hikeId) {
+      try {
+        const raw = localStorage.getItem(LOCAL_RESPONSES_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        delete map[String(hikeId)];
+        localStorage.setItem(LOCAL_RESPONSES_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function clearAllLocalResponses() {
+      try {
+        localStorage.removeItem(LOCAL_RESPONSES_KEY);
+      } catch (_e) {}
+    }
+
+    async function handleResetHikeResponses() {
+      if (!currentHikeId) return;
+      const btn = document.getElementById('btn-reset-hike-responses');
+
+      if (!pendingResetCurrentHikeResponses) {
+        pendingResetCurrentHikeResponses = true;
+        if (btn) btn.textContent = '⚠️ Confirmer vider';
+        return;
+      }
+
+      pendingResetCurrentHikeResponses = false;
+      if (btn) btn.textContent = '🧹 Vider réponses';
+
+      const numericHikeId = Number(currentHikeId);
+      const isNumericId = Number.isFinite(numericHikeId) && String(currentHikeId).trim() !== '' && !String(currentHikeId).startsWith('local-');
+
+      if (supabaseTablesReady && isNumericId) {
+        try {
+          await sb.from('responses').delete().eq('hike_id', numericHikeId);
+        } catch (_e) {}
+      }
+
+      clearLocalResponsesForHike(currentHikeId);
+      await loadResponses();
+    }
+
+    async function confirmResetAllResponses() {
+      if (!pendingResetAllResponses) {
+        pendingResetAllResponses = true;
+        pendingDeleteMember = null;
+        pendingResetAll = false;
+        renderAccountsModalList();
+        return;
+      }
+
+      try {
+        await sb.from('responses').delete().neq('user_name', '');
+      } catch (_e) {}
+
+      clearAllLocalResponses();
+      pendingResetAllResponses = false;
+
+      const fb = document.getElementById('accounts-feedback');
+      if (fb) {
+        fb.textContent = '✅ Toutes les réponses de présence ont été effacées.';
+        fb.classList.remove('hidden');
+      }
+
+      renderAccountsModalList();
+      if (currentHikeId) {
+        await loadResponses();
+      }
     }
 
     function getMemberName(user) {
@@ -1672,6 +1756,9 @@
       if (!h) return;
 
       currentHikeId = h.id;
+      pendingResetCurrentHikeResponses = false;
+      const resetRespBtn = document.getElementById('btn-reset-hike-responses');
+      if (resetRespBtn) resetRespBtn.textContent = '🧹 Vider réponses';
       document.getElementById('planning-list-view').classList.add('hidden');
       document.getElementById('planning-detail-view').classList.remove('hidden');
 
