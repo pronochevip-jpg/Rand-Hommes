@@ -155,10 +155,7 @@
 
         <div class="glass rounded-2xl p-5 sm:p-7">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 class="text-lg sm:text-xl font-extrabold text-white">⛰️ L’ascension des Rand’Hommes (9)</h2>
-              <p class="text-xs text-gray-400 mt-0.5">Clique sur un bonhomme pour voir son maillot dans la boutique.</p>
-            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white">⛰️ L’ascension des Rand’Hommes</h2>
             <button type="button" onclick="triggerClimbBoost()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-bold transition">
               ⚡ Lancer la grimpe
             </button>
@@ -191,10 +188,6 @@
 
               <g id="climbers-layer"></g>
             </svg>
-          </div>
-
-          <div id="climber-focus-bar" class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
-            <span id="climber-focus-label">Cordée : Titus, Le sim, Laroche, Barra, Grotto, Gach, Bibiche, Chapi, Le dave (clique sur un grimpeur pour ouvrir son maillot)</span>
           </div>
         </div>
 
@@ -374,15 +367,10 @@
       <!-- ONGLET 3 : BOUTIQUE — 9 MAILLOTS COMING SOON + POYE LOCKED          -->
       <!-- =================================================================== -->
       <section id="tab-content-boutique" class="hidden space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Collection cordée • Dos maillot</span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">👕 Maillots Rand’Hommes</h2>
-            <p class="text-sm text-gray-400 mt-1">Aperçu du dos du maillot pour chacun des membres.</p>
-          </div>
-          <span id="jersey-selection-badge" class="px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-400/25 text-amber-300 text-xs font-bold">
-            Coming soon • 1 maillot à débloquer
-          </span>
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Collection cordée • Dos maillot</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">👕 Maillots Rand’Hommes</h2>
+          <p class="text-sm text-gray-400 mt-1">Aperçu du dos du maillot pour chacun des membres.</p>
         </div>
 
         <div id="jerseys-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
@@ -539,8 +527,7 @@
         const labelY = labelAbove ? -26 : 24;
 
         return `
-          <g transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})" class="cursor-pointer group" onclick="goToMemberJersey('${c.id}', '${c.name}')">
-            <title>Voir le maillot de ${c.name}</title>
+          <g transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})" class="cursor-pointer group" onclick="goToMemberJersey('${c.id}')">
             <g class="climber-anim" style="animation-delay: ${(idx * -0.24).toFixed(2)}s;">
               <circle cx="0" cy="-10" r="18" fill="transparent" />
               <ellipse cx="0" cy="4" rx="8" ry="3" fill="#000000" opacity="0.45" />
@@ -563,12 +550,8 @@
       requestAnimationFrame(renderClimbers);
     }
 
-    function goToMemberJersey(memberId, memberName) {
+    function goToMemberJersey(memberId) {
       switchMainTab('boutique');
-      const badge = document.getElementById('jersey-selection-badge');
-      if (badge) {
-        badge.textContent = `Aperçu maillot : ${memberName} (Coming soon)`;
-      }
       setTimeout(() => {
         const card = document.getElementById('jersey-card-' + memberId);
         if (card) {
@@ -582,8 +565,6 @@
 
     function triggerClimbBoost() {
       climbBoostOffset += 0.14;
-      document.getElementById('climber-focus-label').textContent =
-        "⚡ Allez les gars, ça grimpe fort vers le sommet !";
     }
 
     requestAnimationFrame(renderClimbers);
@@ -647,12 +628,10 @@
         <div id="jersey-card-poye" class="rounded-2xl p-5 flex flex-col justify-between bg-[#0c0e0d]/90 border border-dashed border-gray-700/80 opacity-85 select-none">
           <div>
             <div class="relative rounded-xl bg-[#060707] border border-gray-800 p-3 flex items-center justify-center overflow-hidden">
-              <!-- Bandeau cadenas jeu vidéo -->
               <span class="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-md bg-gray-800/90 border border-gray-600/50 text-gray-300 text-[10px] font-extrabold uppercase tracking-wider">
                 🔒 Locked
               </span>
 
-              <!-- Overlay sombre + icône verrou au centre -->
               <div class="absolute inset-0 z-10 bg-black/45 backdrop-blur-[1.5px] flex flex-col items-center justify-center">
                 <div class="w-11 h-11 rounded-full bg-gray-900/95 border border-gray-600/70 flex items-center justify-center shadow-lg">
                   <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -664,7 +643,6 @@
                 </span>
               </div>
 
-              <!-- Silhouette grisée du maillot POYE -->
               <svg viewBox="0 0 220 230" class="w-44 h-48 grayscale opacity-55">
                 <path d="M 62,22 L 16,52 L 36,86 L 58,72 L 58,210 L 162,210 L 162,72 L 184,86 L 204,52 L 158,22 L 134,22 C 130,36 90,36 86,22 Z"
                       fill="#181b1a" stroke="#4b5563" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round" />
