@@ -1121,9 +1121,15 @@
           saveLocalAccounts(data);
           return data;
         }
-        if (warnBanner) warnBanner.classList.remove('hidden');
-      } catch (_e) {
-        if (warnBanner) warnBanner.classList.remove('hidden');
+        if (warnBanner) {
+          warnBanner.innerHTML = `⚠️ <strong>Synchronisation Supabase en attente :</strong> ${escapeHtml(error?.message || 'table inaccessible')}`;
+          warnBanner.classList.remove('hidden');
+        }
+      } catch (e) {
+        if (warnBanner) {
+          warnBanner.innerHTML = `⚠️ <strong>Synchronisation Supabase en attente :</strong> ${escapeHtml(e?.message || 'erreur réseau')}`;
+          warnBanner.classList.remove('hidden');
+        }
       }
       return getLocalAccounts();
     }
