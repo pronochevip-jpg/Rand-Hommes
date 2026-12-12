@@ -126,6 +126,16 @@
         </nav>
 
         <div class="flex items-center gap-2 order-2 sm:order-3">
+          <!-- LECTEUR MUSIQUE DE FOND (MP3 PERSO) -->
+          <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-full px-2.5 py-1">
+            <button type="button" id="bg-music-toggle" onclick="toggleBgMusic()" class="flex items-center gap-1.5 text-xs font-bold text-gray-300 hover:text-emerald-300 transition" title="Activer / couper la musique">
+              <span id="bg-music-icon">🔇</span>
+              <span id="bg-music-label" class="hidden md:inline">Musique</span>
+            </button>
+            <input type="range" id="bg-music-volume" min="0" max="1" step="0.05" value="0.4" oninput="setBgMusicVolume(this.value)" class="hidden sm:block w-14 accent-emerald-400 cursor-pointer" title="Volume" />
+          </div>
+          <audio id="bg-audio-player" src="musique.mp3" loop preload="auto"></audio>
+
           <div id="user-header" class="hidden flex items-center gap-2">
             <span id="user-badge" class="text-xs font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full"></span>
             <button type="button" onclick="openAccountsModal()" class="text-xs font-semibold text-gray-300 hover:text-white transition px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10" title="Gérer ou supprimer des comptes">
@@ -1059,47 +1069,22 @@
     };
 
     const BUILTIN_HIKES = [DEFAULT_HIKE, HERISSON_HIKE];
+    const HIDDEN_HIKE_IDS_KEY = 'randhommes_hidden_hike_ids_v1';
 
-    let currentUser = null;
-    let authMode = 'login';
-    let hikes = [...BUILTIN_HIKES];
-    let currentHikeId = null;
-    let selectedStatus = 'yes';
-    let modalMode = 'create';
-    let supabaseTablesReady = true;
-
-    const LOCAL_HIKES_KEY = 'randhommes_local_hikes_v1';
-    const LOCAL_RESPONSES_KEY = 'randhommes_local_responses_v1';
-    const LOCAL_ACCOUNTS_KEY = 'randhommes_local_accounts_v1';
-    const LOCAL_SESSION_KEY = 'randhommes_local_session_v1';
-    let remoteAccountsCache = [];
-
-    function usernameToInternalEmail(username) {
-      const slug = String(username || '')
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9._-]/g, '_');
-      return `${slug || 'membre'}@randhommes.app`;
-    }
-
-    function normalizePasswordForSupabase(pwd) {
-      return pwd.length >= 6 ? pwd : pwd + '_rh27';
-    }
-
-    function getLocalAccounts() {
+    function getHiddenHikeIds() {
       try {
-        const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
-        return raw ? JSON.parse(raw) : [];
+        const raw = localStorage.getItem(HIDDEN_HIKE_IDS_KEY);
+        return new Set(raw ? JSON.parse(raw).map(String) : []);
       } catch (_e) {
-        return [];
+        return new Set();
       }
     }
 
-    function saveLocalAccounts(list) {
+    function addHiddenHikeId(id) {
+      const set = getHiddenHikeIds();
+      set.add(String(id));
       try {
-        localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(list));
+        localStorage.setItem(HIDDEN_HIKE_IDS_KEY, JSON.stringify(Array.from(set)));
       } catch (_e) {}
     }
 
@@ -1661,16 +1646,18 @@
     }
 
     async function loadHikes() {
+      const hiddenIds = getHiddenHikeIds();
       const { data, error } = await sb.from('hikes').select('*').order('id', { ascending: false });
       if (error) {
         supabaseTablesReady = false;
-        hikes = ensureBuiltinHikes(getLocalHikes());
+        hikes = ensureBuiltinHikes(getLocalHikes().filter(h => !hiddenIds.has(String(h.id))));
         renderPlanningGrid();
         return;
       }
 
       supabaseTablesReady = true;
-      const merged = ensureBuiltinHikes(Array.isArray(data) ? data : []);
+      const filteredRemote = (Array.isArray(data) ? data : []).filter(h => !hiddenIds.has(String(h.id)));
+      const merged = ensureBuiltinHikes(filteredRemote);
       hikes = merged;
       saveLocalHikes(merged);
       renderPlanningGrid();
@@ -1783,7 +1770,7 @@
       document.getElementById('hike-desc').textContent = h.description || 'Aucune consigne particulière.';
 
       const deleteBtn = document.getElementById('btn-delete-hike');
-      const isBuiltin = BUILTIN_HIKES.some(b => String(b.id) === String(h.id) || b.title === h.title);
+      const isBuiltin = BUILTIN_HIKES.some(b => String(b.id) === String(h.id));
       deleteBtn.classList.toggle('hidden', isBuiltin);
 
       const isHerisson = (h.title || '').toLowerCase().includes('hérisson') || (h.title || '').toLowerCase().includes('herisson');
@@ -1856,10 +1843,14 @@
 
     async function deleteCurrentHike() {
       if (!currentHikeId) return;
-      if (typeof currentHikeId === 'number' && supabaseTablesReady) {
-        await sb.from('hikes').delete().eq('id', currentHikeId);
+      const idToDelete = currentHikeId;
+      addHiddenHikeId(idToDelete);
+      if (supabaseTablesReady && typeof idToDelete !== 'string') {
+        await sb.from('hikes').delete().eq('id', idToDelete);
+      } else if (supabaseTablesReady && !String(idToDelete).startsWith('local-') && !BUILTIN_HIKES.some(b => String(b.id) === String(idToDelete))) {
+        await sb.from('hikes').delete().eq('id', idToDelete);
       }
-      const remaining = hikes.filter(h => String(h.id) !== String(currentHikeId));
+      const remaining = hikes.filter(h => String(h.id) !== String(idToDelete));
       hikes = ensureBuiltinHikes(remaining);
       saveLocalHikes(hikes);
       backToPlanningList();
@@ -2217,7 +2208,17 @@
       }
 
       let res;
-      if (modalMode === 'edit' && typeof currentHikeId === 'number') {
+      if (modalMode === 'edit' && currentHikeId) {
+        const isBuiltinId = BUILTIN_HIKES.some(b => String(b.id) === String(currentHikeId));
+        if (isBuiltinId) {
+          const idx = hikes.findIndex(item => String(item.id) === String(currentHikeId));
+          if (idx >= 0) hikes[idx] = { ...hikes[idx], ...payload };
+          saveLocalHikes(hikes);
+          closeHikeModal();
+          renderPlanningGrid();
+          openHikeSpecs(currentHikeId);
+          return;
+        }
         res = await sb.from('hikes').update(payload).eq('id', currentHikeId).select();
       } else {
         res = await sb.from('hikes').insert(payload).select();
@@ -2242,6 +2243,76 @@
     }
 
     init();
+  </script>
+
+  <!-- ======================================================================= -->
+  <!-- 4. MUSIQUE D'AMBIANCE RANDO (WEB AUDIO API — ZÉRO DÉPENDANCE EXTERNE)   -->
+  <!-- ======================================================================= -->
+  <!-- 4. LECTEUR MP3 DE FOND (FICHIER musique.mp3 À PLACER À CÔTÉ DE index.html) -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      const audioEl = document.getElementById('bg-audio-player');
+      const volSlider = document.getElementById('bg-music-volume');
+      if (audioEl && volSlider) {
+        audioEl.volume = parseFloat(volSlider.value);
+      }
+
+      function updateMusicUI() {
+        const btn = document.getElementById('bg-music-toggle');
+        const icon = document.getElementById('bg-music-icon');
+        if (!btn || !icon || !audioEl) return;
+        const playing = !audioEl.paused;
+        icon.textContent = playing ? '🎵' : '🔇';
+        btn.className = playing
+          ? 'flex items-center gap-1.5 text-xs font-bold text-emerald-300 transition'
+          : 'flex items-center gap-1.5 text-xs font-bold text-gray-300 hover:text-emerald-300 transition';
+      }
+
+      window.startBgMusic = function () {
+        if (!audioEl) return;
+        audioEl.play().then(updateMusicUI).catch(() => {});
+      };
+
+      window.stopBgMusic = function () {
+        if (!audioEl) return;
+        audioEl.pause();
+        updateMusicUI();
+      };
+
+      window.toggleBgMusic = function () {
+        if (!audioEl) return;
+        if (audioEl.paused) {
+          window.startBgMusic();
+        } else {
+          window.stopBgMusic();
+        }
+      };
+
+      window.setBgMusicVolume = function (val) {
+        if (audioEl) {
+          audioEl.volume = parseFloat(val);
+        }
+      };
+
+      if (audioEl) {
+        audioEl.addEventListener('play', updateMusicUI);
+        audioEl.addEventListener('pause', updateMusicUI);
+      }
+
+      // Démarre automatiquement la musique dès le premier clic sur la page
+      let autoStarted = false;
+      function autoStartOnFirstGesture() {
+        if (autoStarted) return;
+        autoStarted = true;
+        window.startBgMusic();
+        window.removeEventListener('pointerdown', autoStartOnFirstGesture);
+        window.removeEventListener('keydown', autoStartOnFirstGesture);
+      }
+
+      window.addEventListener('pointerdown', autoStartOnFirstGesture, { once: true });
+      window.addEventListener('keydown', autoStartOnFirstGesture, { once: true });
+    })();
   </script>
 </body>
 </html>
