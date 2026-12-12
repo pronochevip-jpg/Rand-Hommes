@@ -1044,6 +1044,36 @@
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const LOCAL_ACCOUNTS_KEY = 'randhommes_accounts_v1';
+    const LOCAL_SESSION_KEY = 'randhommes_session_v1';
+    const LOCAL_HIKES_KEY = 'randhommes_hikes_v1';
+    const LOCAL_RESPONSES_KEY = 'randhommes_responses_v1';
+
+    let currentUser = null;
+    let hikes = [];
+    let currentHikeId = null;
+    let authMode = 'login';
+    let modalMode = 'create';
+    let selectedStatus = 'yes';
+    let supabaseTablesReady = true;
+    let remoteAccountsCache = [];
+
+    function getLocalAccounts() {
+      try {
+        const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function saveLocalAccounts(list) {
+      try {
+        localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(list));
+      } catch (_e) {}
+    }
+
     const DEFAULT_HIKE = {
       id: "baume-13-mars-2027",
       title: "Cirque de Baume-les-Messieurs & Cascade des Tufs",
