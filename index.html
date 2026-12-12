@@ -126,15 +126,19 @@
         </nav>
 
         <div class="flex items-center gap-2 order-2 sm:order-3">
-          <!-- LECTEUR MUSIQUE DE FOND (MP3 PERSO) -->
+          <!-- LECTEUR MUSIQUE DE FOND (MP3 PERSO + FALLBACK AMBIANCE INTÉGRÉE) -->
           <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-full px-2.5 py-1">
             <button type="button" id="bg-music-toggle" onclick="toggleBgMusic()" class="flex items-center gap-1.5 text-xs font-bold text-gray-300 hover:text-emerald-300 transition" title="Activer / couper la musique">
               <span id="bg-music-icon">🔇</span>
               <span id="bg-music-label" class="hidden md:inline">Musique</span>
             </button>
             <input type="range" id="bg-music-volume" min="0" max="1" step="0.05" value="0.4" oninput="setBgMusicVolume(this.value)" class="hidden sm:block w-14 accent-emerald-400 cursor-pointer" title="Volume" />
+            <label for="bg-music-file" class="cursor-pointer text-[11px] text-gray-400 hover:text-emerald-300 transition pl-0.5" title="Choisir un fichier MP3 sur ton appareil">
+              📂
+            </label>
+            <input type="file" id="bg-music-file" accept="audio/*" class="hidden" onchange="loadCustomAudioFile(event)" />
           </div>
-          <audio id="bg-audio-player" src="musique.mp3" loop preload="auto"></audio>
+          <audio id="bg-audio-player" src="./musique.mp3" loop preload="auto"></audio>
 
           <div id="user-header" class="hidden flex items-center gap-2">
             <span id="user-badge" class="text-xs font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full"></span>
@@ -2280,10 +2284,19 @@
   <!-- ======================================================================= -->
   <!-- 4. LECTEUR MP3 DE FOND (FICHIER musique.mp3 À PLACER À CÔTÉ DE index.html) -->
   <!-- ======================================================================= -->
+  <!-- 4. LECTEUR MP3 DE FOND + FALLBACK SYNTHÉTISEUR AMBIANCE RANDO           -->
+  <!-- ======================================================================= -->
   <script>
     (function () {
       const audioEl = document.getElementById('bg-audio-player');
       const volSlider = document.getElementById('bg-music-volume');
+      let isPlaying = false;
+      let usingFallbackSynth = false;
+      let audioCtx = null;
+      let masterGain = null;
+      let synthTimer = null;
+      let stepIndex = 0;
+
       if (audioEl && volSlider) {
         audioEl.volume = parseFloat(volSlider.value);
       }
@@ -2291,46 +2304,146 @@
       function updateMusicUI() {
         const btn = document.getElementById('bg-music-toggle');
         const icon = document.getElementById('bg-music-icon');
-        if (!btn || !icon || !audioEl) return;
-        const playing = !audioEl.paused;
-        icon.textContent = playing ? '🎵' : '🔇';
-        btn.className = playing
+        if (!btn || !icon) return;
+        icon.textContent = isPlaying ? '🎵' : '🔇';
+        btn.className = isPlaying
           ? 'flex items-center gap-1.5 text-xs font-bold text-emerald-300 transition'
           : 'flex items-center gap-1.5 text-xs font-bold text-gray-300 hover:text-emerald-300 transition';
       }
 
+      // Fallback Web Audio API si musique.mp3 est introuvable
+      const CHORDS = [
+        [146.83, 220.00, 293.66, 369.99],
+        [110.00, 164.81, 220.00, 277.18],
+        [123.47, 185.00, 246.94, 293.66],
+        [98.00, 146.83, 196.00, 246.94]
+      ];
+      const MELODY = [587.33, 659.25, 739.99, 659.25, 587.33, 493.88, 440.00, 493.88];
+
+      function playFallbackStep() {
+        if (!audioCtx || !masterGain || !usingFallbackSynth) return;
+        const now = audioCtx.currentTime;
+        const chord = CHORDS[Math.floor(stepIndex / 4) % CHORDS.length];
+        const noteFreq = chord[stepIndex % chord.length];
+
+        const osc = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(noteFreq, now);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.exponentialRampToValueAtTime(0.18, now + 0.04);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+        osc.connect(env);
+        env.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 1.15);
+
+        if (stepIndex % 2 === 0) {
+          const melFreq = MELODY[(stepIndex / 2) % MELODY.length];
+          const mOsc = audioCtx.createOscillator();
+          const mEnv = audioCtx.createGain();
+          mOsc.type = 'sine';
+          mOsc.frequency.setValueAtTime(melFreq, now + 0.05);
+          mEnv.gain.setValueAtTime(0.0001, now + 0.05);
+          mEnv.gain.exponentialRampToValueAtTime(0.09, now + 0.12);
+          mEnv.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+          mOsc.connect(mEnv);
+          mEnv.connect(masterGain);
+          mOsc.start(now + 0.05);
+          mOsc.stop(now + 1.45);
+        }
+        stepIndex++;
+      }
+
+      function startFallbackSynth() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+            masterGain = audioCtx.createGain();
+            const vol = volSlider ? parseFloat(volSlider.value) : 0.4;
+            masterGain.gain.setValueAtTime(vol * 0.45, audioCtx.currentTime);
+            masterGain.connect(audioCtx.destination);
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          usingFallbackSynth = true;
+          isPlaying = true;
+          updateMusicUI();
+          if (synthTimer) clearInterval(synthTimer);
+          playFallbackStep();
+          synthTimer = setInterval(playFallbackStep, 520);
+        } catch (_e) {}
+      }
+
+      function stopFallbackSynth() {
+        usingFallbackSynth = false;
+        if (synthTimer) {
+          clearInterval(synthTimer);
+          synthTimer = null;
+        }
+      }
+
       window.startBgMusic = function () {
-        if (!audioEl) return;
-        audioEl.play().then(updateMusicUI).catch(() => {});
+        if (!audioEl) {
+          startFallbackSynth();
+          return;
+        }
+        stopFallbackSynth();
+        audioEl.play().then(() => {
+          isPlaying = true;
+          updateMusicUI();
+        }).catch(() => {
+          // Si musique.mp3 est absent ou rejeté, bascule automatiquement sur l'ambiance intégrée
+          startFallbackSynth();
+        });
       };
 
       window.stopBgMusic = function () {
-        if (!audioEl) return;
-        audioEl.pause();
+        if (audioEl && !audioEl.paused) {
+          audioEl.pause();
+        }
+        stopFallbackSynth();
+        isPlaying = false;
         updateMusicUI();
       };
 
       window.toggleBgMusic = function () {
-        if (!audioEl) return;
-        if (audioEl.paused) {
-          window.startBgMusic();
-        } else {
+        if (isPlaying) {
           window.stopBgMusic();
+        } else {
+          window.startBgMusic();
         }
       };
 
       window.setBgMusicVolume = function (val) {
+        const v = parseFloat(val);
         if (audioEl) {
-          audioEl.volume = parseFloat(val);
+          audioEl.volume = v;
+        }
+        if (masterGain && audioCtx) {
+          masterGain.gain.setValueAtTime(v * 0.45, audioCtx.currentTime);
         }
       };
 
+      window.loadCustomAudioFile = function (event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file || !audioEl) return;
+        const objectUrl = URL.createObjectURL(file);
+        audioEl.src = objectUrl;
+        audioEl.load();
+        window.startBgMusic();
+      };
+
       if (audioEl) {
-        audioEl.addEventListener('play', updateMusicUI);
-        audioEl.addEventListener('pause', updateMusicUI);
+        audioEl.addEventListener('error', () => {
+          if (isPlaying) startFallbackSynth();
+        });
       }
 
-      // Démarre automatiquement la musique dès le premier clic sur la page
+      // Démarre automatiquement la musique dès le premier clic ou touche sur la page
       let autoStarted = false;
       function autoStartOnFirstGesture() {
         if (autoStarted) return;
